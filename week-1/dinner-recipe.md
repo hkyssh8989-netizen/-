@@ -1,3 +1,7 @@
+![돌돌 말린 대패삼겹살](images/daepae-samgyeopsal.jpg)
+
+<sub>사진: [Daepae-samgyeopsal](https://commons.wikimedia.org/wiki/File:Daepae-samgyeopsal.jpg) by anokarina, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) (Wikimedia Commons)</sub>
+
 # 🥓 대패삼겹 숙주볶음 덮밥
 
 > 오늘 저녁 메뉴! 고기 굽는 소리에 기분이 좋아지는 15분 레시피
