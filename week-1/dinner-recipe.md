@@ -1,4 +1,4 @@
-![대패삼겹 숙주볶음 덮밥](images/dinner-thumbnail.jpg)
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/dinner-thumbnail.jpg" alt="대패삼겹 숙주볶음 덮밥" width="100%">
 
 <sub>이미지: AI 생성 (GPT Image 2.6)</sub>
 
