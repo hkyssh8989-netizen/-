@@ -29,23 +29,43 @@
 
 ## 만드는 법
 
-1. **준비 (3분)**
-   대파는 어슷 썰고, 숙주는 씻어서 물기를 뺀다. 양념 재료를 작은 그릇에 미리 섞어둔다.
+<sub>단계별 이미지: AI 생성 (GPT Image 2.6)</sub>
 
-2. **고기 굽기 (4분)**
-   기름 없이 달군 팬에 대패삼겹살을 넣고 바삭하게 굽는다. 고기에서 기름이 나오니 따로 기름은 필요 없다.
+### 1. 준비 (3분)
 
-3. **파기름 내기 (1분)**
-   대파를 넣고 고기 기름에 함께 볶아 향을 낸다.
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-1.jpg" alt="1단계: 준비 (3분)" width="100%">
 
-4. **양념 볶기 (2분)**
-   섞어둔 양념을 넣고 센 불에서 고기에 골고루 입힌다.
+대파는 어슷 썰고, 숙주는 씻어서 물기를 뺀다. 양념 재료를 작은 그릇에 미리 섞어둔다.
 
-5. **숙주 넣기 (1분)**
-   숙주를 넣고 30초에서 1분만 빠르게 볶는다. 오래 볶으면 숨이 죽어 물이 생기니 아삭할 때 불을 끈다.
+### 2. 고기 굽기 (4분)
 
-6. **마무리 (4분)**
-   밥 위에 볶은 고기와 숙주를 올리고, 같은 팬에 계란 프라이를 반숙으로 부쳐 올린다. 참기름을 살짝 두르고 후추를 뿌리면 완성!
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-2.jpg" alt="2단계: 고기 굽기 (4분)" width="100%">
+
+기름 없이 달군 팬에 대패삼겹살을 넣고 바삭하게 굽는다. 고기에서 기름이 나오니 따로 기름은 필요 없다.
+
+### 3. 파기름 내기 (1분)
+
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-3.jpg" alt="3단계: 파기름 내기 (1분)" width="100%">
+
+대파를 넣고 고기 기름에 함께 볶아 향을 낸다.
+
+### 4. 양념 볶기 (2분)
+
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-4.jpg" alt="4단계: 양념 볶기 (2분)" width="100%">
+
+섞어둔 양념을 넣고 센 불에서 고기에 골고루 입힌다.
+
+### 5. 숙주 넣기 (1분)
+
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-5.jpg" alt="5단계: 숙주 넣기 (1분)" width="100%">
+
+숙주를 넣고 30초에서 1분만 빠르게 볶는다. 오래 볶으면 숨이 죽어 물이 생기니 아삭할 때 불을 끈다.
+
+### 6. 마무리 (4분)
+
+<img src="https://raw.githubusercontent.com/hkyssh8989-netizen/-/claude/add-hello-txt/week-1/images/step-6.jpg" alt="6단계: 마무리 (4분)" width="100%">
+
+밥 위에 볶은 고기와 숙주를 올리고, 같은 팬에 계란 프라이를 반숙으로 부쳐 올린다. 참기름을 살짝 두르고 후추를 뿌리면 완성!
 
 ## 맛있게 먹는 팁
 
