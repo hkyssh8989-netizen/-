@@ -1,6 +1,6 @@
-![돌돌 말린 대패삼겹살](images/daepae-samgyeopsal.jpg)
+![대패삼겹 숙주볶음 덮밥](images/dinner-thumbnail.jpg)
 
-<sub>사진: [Daepae-samgyeopsal](https://commons.wikimedia.org/wiki/File:Daepae-samgyeopsal.jpg) by anokarina, [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) (Wikimedia Commons)</sub>
+<sub>이미지: AI 생성 (GPT Image 2.6)</sub>
 
 # 🥓 대패삼겹 숙주볶음 덮밥
 
