@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026년 11월 가계부 대시보드</title>
+<style>
+.viz-root{color-scheme:light;
+  --page:#f9f9f9;--surface-1:#ffffff;--text-primary:#191919;--text-secondary:#666666;
+  --grid:#e7e7e7;--axis:#c2c2c2;--border:rgba(11,11,11,.10);
+  --series-1:#257de0;--series-1-soft:#cce3fd;--critical:#dc3c3d;--critical-soft:#fdecec;
+  --good-text:#006c10;--plan-soft:#eaf3fd;}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+  --page:#0b0b0b;--surface-1:#191919;--text-primary:#efefef;--text-secondary:#9c9c9c;
+  --grid:#303030;--axis:#474747;--border:rgba(255,255,255,.10);
+  --series-1:#338ced;--series-1-soft:#1b3350;--critical:#dc3c3d;--critical-soft:#3a1f1f;
+  --good-text:#53c556;--plan-soft:#16263a;}}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--page);color:var(--text-primary);min-height:100vh;
+  font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic",sans-serif;line-height:1.5;padding:32px 20px 48px}
+.wrap{max-width:1120px;margin:0 auto}
+header h1{font-size:26px;margin:0 0 4px}
+header p{margin:0;color:var(--text-secondary);font-size:14px}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:20px 22px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card .sub{color:var(--text-secondary);font-size:13px;margin:0 0 14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+/* 범인 */
+.culprits{margin-top:20px;border-left:5px solid var(--critical)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--critical);
+  background:var(--critical-soft);padding:3px 10px;border-radius:999px;margin-bottom:8px}
+.c-list{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:860px){.c-list{grid-template-columns:1fr}}
+.c-item{border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.c-rank{font-size:12px;color:var(--text-secondary);font-weight:600}
+.c-name{font-size:16px;font-weight:700;margin:2px 0 6px}
+.c-amt{font-size:24px;font-weight:700}
+.c-amt small{font-size:13px;font-weight:600;color:var(--text-secondary);margin-left:6px}
+.c-why{font-size:13px;color:var(--text-secondary);margin-top:6px}
+.meter{height:6px;background:var(--grid);border-radius:3px;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--critical);border-radius:3px}
+.c-total{margin-top:12px;font-size:14px}
+.c-total b{color:var(--critical)}
+/* 작전 */
+.plans{margin-top:16px;border-left:5px solid var(--series-1)}
+.plans .badge{color:var(--series-1);background:var(--plan-soft)}
+.p-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.p-item{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;
+  border:1px solid var(--border);border-radius:12px;padding:12px 16px}
+.p-no{font-weight:700;color:var(--series-1);font-size:14px}
+.p-title{font-weight:700}
+.p-how{font-size:13px;color:var(--text-secondary)}
+.p-save{text-align:right;font-weight:700;color:var(--good-text);white-space:nowrap}
+.p-save small{display:block;font-weight:400;font-size:11px;color:var(--text-secondary)}
+.p-sum{display:flex;flex-wrap:wrap;gap:24px;margin-top:14px;font-size:14px}
+.p-sum b{font-size:18px}
+.note{margin-top:10px;font-size:13px;color:var(--critical)}
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi .label{font-size:13px;color:var(--text-secondary)}
+.kpi .value{font-size:24px;font-weight:700;margin-top:2px}
+.kpi .hint{font-size:12px;color:var(--text-secondary)}
+/* charts */
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-family:inherit}
+.tick{fill:var(--text-secondary);font-size:11px;font-variant-numeric:tabular-nums}
+.lbl{fill:var(--text-primary);font-size:12px}
+.val{fill:var(--text-secondary);font-size:11.5px;font-variant-numeric:tabular-nums}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);
+  border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.12);border-radius:8px;
+  padding:8px 10px;font-size:12.5px;opacity:0;transition:opacity .1s;z-index:10;white-space:nowrap}
+.tip b{font-variant-numeric:tabular-nums}
+/* top3 */
+.top3{list-style:none;margin:0;padding:0}
+.top3 li{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--grid)}
+.top3 li:last-child{border-bottom:0}
+.rank{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;
+  background:var(--series-1-soft);color:var(--text-primary)}
+.t-name{font-weight:600}
+.t-meta{font-size:12.5px;color:var(--text-secondary)}
+.t-amt{font-weight:700;font-variant-numeric:tabular-nums}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.neg{color:var(--critical)}
+footer{margin-top:20px;font-size:12px;color:var(--text-secondary)}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<header>
+  <h1>2026년 11월 가계부 대시보드</h1>
+  <p>원본: budget.xlsx 「내역」 시트 · <span id="meta"></span> · 대시보드 실습용 가상 데이터</p>
+</header>
+
+<section class="card culprits" aria-labelledby="h-culprit">
+  <span class="badge">⚠ 경고</span>
+  <h2 id="h-culprit">이번달 돈이 샌 범인 TOP 3</h2>
+  <p class="sub">고정비(관리비·통신·보험·할부)를 빼고, 습관만 바꿔도 줄일 수 있는 지출에서 찾았어요.</p>
+  <div class="c-list" id="culprits"></div>
+  <p class="c-total" id="c-total"></p>
+</section>
+
+<section class="card plans" aria-labelledby="h-plan">
+  <span class="badge">✓ 작전</span>
+  <h2 id="h-plan">다음달(12월) 작전 3가지</h2>
+  <p class="sub">예상 절약 = 11월 평균 결제 금액 × 줄일 횟수 (천 원 단위 반올림)</p>
+  <ol class="p-list" id="plans"></ol>
+  <div class="p-sum" id="p-sum"></div>
+  <p class="note">※ 노트북 할부(월 220,000원)는 2027년 4월까지 매달 나가니 12월 예산에서 미리 빼 두세요.</p>
+</section>
+
+<div class="kpis" id="kpis"></div>
+
+<section class="card" style="margin-top:16px" aria-labelledby="h-daily">
+  <h2 id="h-daily">날짜별 지출 흐름</h2>
+  <p class="sub">하루 지출 합계 · 점선은 일 평균 · 회색 띠는 주말 · 마우스를 올리면 그날 내역을 볼 수 있어요</p>
+  <div id="daily"></div>
+</section>
+
+<div class="grid2">
+  <section class="card" aria-labelledby="h-cat">
+    <h2 id="h-cat">카테고리별 지출 비율</h2>
+    <p class="sub">총 지출 대비 비중 · 큰 순서</p>
+    <div id="cats"></div>
+  </section>
+  <section class="card" aria-labelledby="h-top">
+    <h2 id="h-top">가장 큰 지출 TOP 3</h2>
+    <p class="sub">단일 결제 금액 기준</p>
+    <ol class="top3" id="top3"></ol>
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <details>
+    <summary>전체 내역 표로 보기</summary>
+    <table><thead><tr><th>날짜</th><th>사용처</th><th>카테고리</th><th class="num">금액(원)</th></tr></thead><tbody id="tbl"></tbody></table>
+  </details>
+</section>
+<footer>모든 숫자는 아래 내장된 내역 데이터(budget.xlsx와 동일)에서 이 페이지가 직접 계산합니다.</footer>
+</div></div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const TX = [["2026-11-01","티머니 교통카드 자동충전","교통",50000],["2026-11-01","스타벅스","카페/간식",5200],["2026-11-01","파리바게뜨","카페/간식",8100],["2026-11-01","김밥천국","식비",10600],["2026-11-02","메가커피","카페/간식",4500],["2026-11-02","CU","편의점",8400],["2026-11-02","스타벅스","카페/간식",8900],["2026-11-02","온누리약국","뷰티/의료",11400],["2026-11-03","김밥천국","식비",9900],["2026-11-04","GS칼텍스 주유소","교통",77800],["2026-11-04","쿠팡","온라인쇼핑",36100],["2026-11-04","배달의민족","식비",19200],["2026-11-04","배달의민족","식비",30700],["2026-11-05","카카오T 택시","교통",5200],["2026-11-05","SKT 통신요금","통신/구독",69000],["2026-11-05","쿠팡","온라인쇼핑",43800],["2026-11-05","홈플러스","마트/생필품",60300],["2026-11-05","카카오T 택시","교통",11600],["2026-11-06","CU","편의점",4800],["2026-11-06","동네 국밥집","식비",21600],["2026-11-06","배달의민족","식비",16100],["2026-11-06","CGV","문화/여가",17200],["2026-11-07","파리바게뜨","카페/간식",10700],["2026-11-07","메가커피","카페/간식",5700],["2026-11-07","요기요","식비",20500],["2026-11-07","올리브영","뷰티/의료",26500],["2026-11-07","CGV","문화/여가",20000],["2026-11-08","스타벅스","카페/간식",10000],["2026-11-08","홈플러스","마트/생필품",66800],["2026-11-08","홈플러스","마트/생필품",84500],["2026-11-08","동네 국밥집","식비",11100],["2026-11-09","동네 국밥집","식비",15400],["2026-11-09","스타벅스","카페/간식",7300],["2026-11-09","CU","편의점",3200],["2026-11-10","넷플릭스","통신/구독",17000],["2026-11-10","유튜브 프리미엄","통신/구독",14900],["2026-11-10","동네 국밥집","식비",14400],["2026-11-11","동네 국밥집","식비",16600],["2026-11-12","동네 국밥집","식비",12800],["2026-11-12","요기요","식비",20800],["2026-11-13","파리바게뜨","카페/간식",6800],["2026-11-14","GS칼텍스 주유소","교통",71000],["2026-11-14","메가커피","카페/간식",6300],["2026-11-14","메가커피","카페/간식",3500],["2026-11-14","배달의민족","식비",17600],["2026-11-14","CU","편의점",5800],["2026-11-15","카카오T 택시","교통",8800],["2026-11-15","OO피트니스","문화/여가",99000],["2026-11-15","메가커피","카페/간식",6300],["2026-11-15","이마트","마트/생필품",78500],["2026-11-15","동네 국밥집","식비",14300],["2026-11-16","OO전자 노트북","온라인쇼핑",220000],["2026-11-16","CU","편의점",4100],["2026-11-17","요기요","식비",23200],["2026-11-18","쿠팡","온라인쇼핑",14300],["2026-11-18","다이소","마트/생필품",14700],["2026-11-18","배달의민족","식비",37000],["2026-11-19","메가커피","카페/간식",4100],["2026-11-19","GS25","편의점",2500],["2026-11-19","GS칼텍스 주유소","교통",79700],["2026-11-20","스타벅스","카페/간식",6400],["2026-11-20","관리비 카드납부","주거/공과금",186500],["2026-11-21","다이소","마트/생필품",21900],["2026-11-21","요기요","식비",15200],["2026-11-22","쿠팡","온라인쇼핑",58400],["2026-11-22","김밥천국","식비",10500],["2026-11-22","올리브영","뷰티/의료",32400],["2026-11-22","무신사","온라인쇼핑",-59000],["2026-11-22","카카오T 택시","교통",16200],["2026-11-22","GS칼텍스 주유소","교통",59200],["2026-11-23","메가커피","카페/간식",3000],["2026-11-23","배달의민족","식비",18700],["2026-11-23","요기요","식비",14700],["2026-11-24","김밥천국","식비",6000],["2026-11-25","OO손해보험","보험",58300],["2026-11-25","GS칼텍스 주유소","교통",75800],["2026-11-25","GS25","편의점",8400],["2026-11-25","스타벅스","카페/간식",8900],["2026-11-25","파리바게뜨","카페/간식",4500],["2026-11-26","스타벅스","카페/간식",11400],["2026-11-26","메가커피","카페/간식",2700],["2026-11-26","이마트","마트/생필품",92400],["2026-11-27","교보문고","문화/여가",26100],["2026-11-27","스타벅스","카페/간식",6300],["2026-11-27","배달의민족","식비",24000],["2026-11-27","CU","편의점",9000],["2026-11-28","쿠팡 와우 멤버십","통신/구독",7890],["2026-11-28","CU","편의점",5800],["2026-11-28","파리바게뜨","카페/간식",14300],["2026-11-28","GS칼텍스 주유소","교통",61600],["2026-11-28","무신사","온라인쇼핑",113800],["2026-11-29","올리브영","뷰티/의료",33900],["2026-11-29","배달의민족","식비",37800],["2026-11-30","스타벅스","카페/간식",10500]]; // [날짜, 사용처, 카테고리, 금액]
+const won = n => Math.round(n).toLocaleString('ko-KR');
+const pct = (a,b) => (b ? a/b*100 : 0).toFixed(1) + '%';
+const WD = ['일','월','화','수','목','금','토'];
+const sum = a => a.reduce((s,r)=>s+r[3],0);
+const where = f => TX.filter(f);
+const total = sum(TX);
+const DAYS = 30;
+const r1000 = n => Math.round(n/1000)*1000;
+document.getElementById('meta').textContent = `${TX.length}건 · 2026-11-01 ~ 2026-11-30`;
+
+// tooltip
+const tip = document.getElementById('tip');
+function showTip(html, x, y){ tip.innerHTML = html; tip.style.opacity = 1;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 14, innerWidth - w - 8) + 'px';
+  tip.style.top = Math.max(8, y - h - 12) + 'px'; }
+function hideTip(){ tip.style.opacity = 0; }
+
+// ---- 범인 ----
+const gas = where(r => r[1] === 'GS칼텍스 주유소');
+const deliv = where(r => r[1] === '배달의민족' || r[1] === '요기요');
+const food = where(r => r[2] === '식비');
+const cafe = where(r => r[2] === '카페/간식');
+const small = where(r => r[2] === '카페/간식' || r[2] === '편의점');
+const smallDays = new Set(small.map(r => r[0])).size;
+const culprits = [
+  {name:'주유비', rows:gas, why:`${gas.length}번 주유, 한 번에 평균 ${won(sum(gas)/gas.length)}원. 교통비 1위의 주범이에요.`},
+  {name:'배달앱 (배민·요기요)', rows:deliv, why:`저녁 배달 ${deliv.length}건. 식비 ${won(sum(food))}원 중 ${pct(sum(deliv), sum(food))}가 배달이에요.`},
+  {name:'카페·편의점 소액결제', rows:small, why:`30일 중 ${smallDays}일 동안 결제. 한 번에 평균 ${won(sum(small)/small.length)}원이지만 모이니 커졌어요.`},
+];
+const maxC = Math.max(...culprits.map(c => sum(c.rows)));
+document.getElementById('culprits').innerHTML = culprits.map((c,i) => `
+  <div class="c-item">
+    <div class="c-rank">범인 ${i+1}</div>
+    <div class="c-name">${c.name}</div>
+    <div class="c-amt">${won(sum(c.rows))}원<small>${c.rows.length}건 · ${pct(sum(c.rows), total)}</small></div>
+    <div class="meter" role="img" aria-label="총 지출 대비 ${pct(sum(c.rows), total)}"><i style="width:${sum(c.rows)/total*100}%"></i></div>
+    <div class="c-why">${c.why}</div>
+  </div>`).join('');
+const cSum = culprits.reduce((s,c)=>s+sum(c.rows),0);
+document.getElementById('c-total').innerHTML = `세 범인을 합치면 <b>${won(cSum)}원</b>으로, 이번 달 지출의 <b>${pct(cSum,total)}</b>를 차지했어요.`;
+
+// ---- 작전 ----
+const plans = [
+  {t:'배달은 주 2회까지', how:`배달 ${deliv.length}건을 ${deliv.length-5}건으로 줄이기. 평일 저녁은 장 봐 온 재료로 해 먹기`, save:r1000(sum(deliv)/deliv.length*5), basis:'배달 평균 × 5건'},
+  {t:'주 2일은 대중교통 출퇴근', how:`주유를 ${gas.length}회에서 ${gas.length-2}회로 줄이기. 남는 교통비는 교통카드 충전으로`, save:r1000(sum(gas)/gas.length*2), basis:'주유 평균 × 2회'},
+  {t:'텀블러 들고 다니기', how:`카페 ${cafe.length}번을 ${cafe.length-10}번으로 줄이기. 편의점은 꼭 필요한 것만 사기`, save:r1000(sum(cafe)/cafe.length*10), basis:'카페 평균 × 10건'},
+];
+document.getElementById('plans').innerHTML = plans.map((p,i) => `
+  <li class="p-item"><span class="p-no">작전 ${i+1}</span>
+    <div><div class="p-title">${p.t}</div><div class="p-how">${p.how}</div></div>
+    <div class="p-save">−${won(p.save)}원<small>${p.basis}</small></div></li>`).join('');
+const saveSum = plans.reduce((s,p)=>s+p.save,0);
+document.getElementById('p-sum').innerHTML =
+  `<div>예상 절약 합계 <b style="color:var(--good-text)">${won(saveSum)}원</b></div>
+   <div>12월 목표 지출 <b>${won(total - saveSum)}원</b> <span style="color:var(--text-secondary)">(11월 ${won(total)}원 − 예상 절약)</span></div>`;
+
+// ---- KPI ----
+const big = [...TX].sort((a,b)=>b[3]-a[3]);
+const daily = Array.from({length:DAYS}, (_,i) => {
+  const d = `2026-11-${String(i+1).padStart(2,'0')}`;
+  const rows = where(r => r[0] === d);
+  return {d, day:i+1, wd:new Date(2026,10,i+1).getDay(), rows, amt:sum(rows)};
+});
+const avg = total / DAYS;
+const peak = daily.reduce((a,b) => b.amt > a.amt ? b : a);
+document.getElementById('kpis').innerHTML = [
+  ['총 지출', won(total)+'원', `${TX.length}건 결제`],
+  ['일 평균', won(avg)+'원', '30일 기준'],
+  ['건당 평균', won(total/TX.length)+'원', '취소 1건 포함'],
+  ['가장 많이 쓴 날', `11/${peak.day} (${WD[peak.wd]})`, won(peak.amt)+'원'],
+].map(([l,v,h]) => `<div class="card kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="hint">${h}</div></div>`).join('');
+
+// ---- 날짜별 라인 ----
+(function(){
+  const W = 1060, H = 300, m = {l:64, r:16, t:24, b:30};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const maxV = Math.ceil(Math.max(...daily.map(d=>d.amt)) / 50000) * 50000;
+  const x = i => m.l + iw * i / (DAYS - 1);
+  const y = v => m.t + ih * (1 - Math.max(v,0) / maxV);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="11월 날짜별 지출 꺾은선 차트">`;
+  daily.forEach((d,i) => { if (d.wd === 0 || d.wd === 6) {
+    const w = iw/(DAYS-1); s += `<rect x="${x(i)-w/2}" y="${m.t}" width="${w}" height="${ih}" fill="var(--grid)" opacity=".45"/>`; }});
+  for (let v = 0; v <= maxV; v += 50000) {
+    s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? 'var(--grid)' : 'var(--axis)'}" stroke-width="1"/>`;
+    s += `<text class="tick" x="${m.l-8}" y="${y(v)+4}" text-anchor="end">${v ? (v/10000)+'만' : '0'}</text>`;
+  }
+  daily.forEach((d,i) => { if (i % 3 === 0 || i === DAYS-1) s += `<text class="tick" x="${x(i)}" y="${H-8}" text-anchor="middle">11/${d.day}</text>`; });
+  s += `<line x1="${m.l}" x2="${W-m.r}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--text-secondary)" stroke-dasharray="4 4" stroke-width="1"/>`;
+  s += `<text class="val" x="${W-m.r}" y="${y(avg)-6}" text-anchor="end">일 평균 ${won(avg)}원</text>`;
+  const pts = daily.map((d,i) => `${x(i)},${y(d.amt)}`).join(' ');
+  s += `<polygon points="${m.l},${y(0)} ${pts} ${x(DAYS-1)},${y(0)}" fill="var(--series-1)" opacity=".10"/>`;
+  s += `<polyline points="${pts}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
+  const pi = peak.day - 1;
+  s += `<circle cx="${x(pi)}" cy="${y(peak.amt)}" r="4.5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+  s += `<text class="lbl" x="${x(pi)}" y="${y(peak.amt)-10}" text-anchor="middle" font-weight="600">최고 11/${peak.day} ${won(peak.amt)}원</text>`;
+  s += `<line id="xh" y1="${m.t}" y2="${m.t+ih}" stroke="var(--axis)" stroke-width="1" visibility="hidden"/>`;
+  s += `<circle id="xd" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect id="hit" x="${m.l - 10}" y="${m.t}" width="${iw + 20}" height="${ih}" fill="transparent"/></svg>`;
+  const box = document.getElementById('daily'); box.innerHTML = s;
+  const svg = box.querySelector('svg'), xh = svg.querySelector('#xh'), xd = svg.querySelector('#xd');
+  svg.querySelector('#hit').addEventListener('mousemove', e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(DAYS-1, Math.round((px - m.l) / iw * (DAYS-1)))), d = daily[i];
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.setAttribute('visibility','visible');
+    xd.setAttribute('cx', x(i)); xd.setAttribute('cy', y(d.amt)); xd.setAttribute('visibility','visible');
+    const items = [...d.rows].sort((a,b)=>b[3]-a[3]).slice(0,4).map(r => `${r[1]} ${won(r[3])}원`).join('<br>');
+    showTip(`<div style="color:var(--text-secondary)">11/${d.day} (${WD[d.wd]}) · ${d.rows.length}건</div><b>${won(d.amt)}원</b><div style="margin-top:4px;color:var(--text-secondary)">${items}${d.rows.length>4?'<br>…':''}</div>`, e.clientX, e.clientY);
+  });
+  svg.querySelector('#hit').addEventListener('mouseleave', () => { hideTip(); xh.setAttribute('visibility','hidden'); xd.setAttribute('visibility','hidden'); });
+})();
+
+// ---- 카테고리 막대 ----
+(function(){
+  const map = {};
+  TX.forEach(r => { (map[r[2]] ||= {amt:0, n:0}); map[r[2]].amt += r[3]; map[r[2]].n++; });
+  const cats = Object.entries(map).sort((a,b)=>b[1].amt-a[1].amt);
+  const W = 520, rowH = 30, lw = 92, vw = 118, H = cats.length * rowH;
+  const bw = W - lw - vw, maxV = cats[0][1].amt;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="카테고리별 지출 막대 차트">`;
+  cats.forEach(([c,v],i) => {
+    const yy = i*rowH, w = Math.max(2, bw * v.amt / maxV);
+    s += `<g class="bar" data-i="${i}"><rect x="0" y="${yy}" width="${W}" height="${rowH}" fill="transparent"/>`;
+    s += `<text class="lbl" x="${lw-10}" y="${yy+rowH/2+4}" text-anchor="end">${c}</text>`;
+    s += `<rect x="${lw}" y="${yy+7}" width="${w}" height="${rowH-14}" rx="4" fill="var(--series-1)"/>`;
+    s += `<text class="val" x="${lw+w+8}" y="${yy+rowH/2+4}">${pct(v.amt,total)} · ${won(v.amt)}</text></g>`;
+  });
+  s += `<line x1="${lw}" x2="${lw}" y1="0" y2="${H}" stroke="var(--axis)"/></svg>`;
+  const box = document.getElementById('cats'); box.innerHTML = s;
+  box.querySelectorAll('.bar').forEach(g => {
+    const [c,v] = cats[+g.dataset.i];
+    g.addEventListener('mousemove', e => { g.style.opacity = 1; box.querySelectorAll('.bar').forEach(o => o.style.opacity = o===g?1:.45);
+      showTip(`<div style="color:var(--text-secondary)">${c}</div><b>${won(v.amt)}원</b> · ${pct(v.amt,total)}<br>${v.n}건 · 건당 ${won(v.amt/v.n)}원`, e.clientX, e.clientY); });
+    g.addEventListener('mouseleave', () => { hideTip(); box.querySelectorAll('.bar').forEach(o => o.style.opacity = 1); });
+  });
+})();
+
+// ---- TOP3 ----
+document.getElementById('top3').innerHTML = big.slice(0,3).map((r,i) => {
+  const d = new Date(r[0]);
+  return `<li><span class="rank">${i+1}</span><div><div class="t-name">${r[1]}</div><div class="t-meta">${r[0].slice(5).replace('-','/')} (${WD[d.getDay()]}) · ${r[2]}</div></div><span class="t-amt">${won(r[3])}원</span></li>`;
+}).join('') + `<li style="display:block;font-size:12.5px;color:var(--text-secondary)">1위 노트북은 6개월 할부(원금 1,320,000원)의 1회차 금액이에요.</li>`;
+
+// ---- 표 ----
+document.getElementById('tbl').innerHTML = TX.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="num${r[3]<0?' neg':''}">${won(r[3])}</td></tr>`).join('');
+</script>
+</body>
+</html>
