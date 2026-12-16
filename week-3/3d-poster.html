@@ -15,72 +15,37 @@
     color: #fff; word-break: keep-all;
   }
 
-  /* ── 무대와 입체 액자 ── */
-  .stage { position: relative; width: min(500px, 100%, calc((100svh - 110px) * .75)); aspect-ratio: 3 / 4;
-    touch-action: none; user-select: none; -webkit-user-select: none; }
+  /* ── 무대: 3:4 포스터 자리. Three.js 그림판은 기울였을 때 잘리지 않게 조금 더 크게 ── */
+  .stage { position: relative; margin: 0; width: min(500px, 100%, calc((100svh - 110px) * .75)); aspect-ratio: 3 / 4;
+    touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; container-type: inline-size; }
+  .stage:active { cursor: grabbing; }
   .floor-shadow { position: absolute; left: 8%; right: 8%; bottom: -5%; height: 8%; border-radius: 50%;
     background: radial-gradient(closest-side, rgba(0,0,0,.75), rgba(0,0,0,0)); filter: blur(6px); }
-  .box { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; cursor: grab; }
-  .box:active { cursor: grabbing; }
+  canvas.gl { position: absolute; left: -9%; top: -9%; width: 118%; height: 118%; display: block; pointer-events: none; }
 
-  .layer { position: absolute; inset: 0; transform: translateZ(calc(var(--u) * var(--z))); pointer-events: none; }
-  .clip { overflow: hidden; }
-
-  /* 상자 안쪽 벽 (깊이 46u), 노을빛이 비치는 나무 상자 */
-  .wall { position: absolute; backface-visibility: visible; pointer-events: none; }
-  .wall.l, .wall.r { top: 0; height: 100%; width: calc(var(--u) * 46); }
-  .wall.t, .wall.b { left: 0; width: 100%; height: calc(var(--u) * 46); }
-  .wall.l { left: 0;  transform-origin: left center;  transform: rotateY(90deg);
-    background: linear-gradient(to right, #8a6a45, #2e2216); }
-  .wall.r { right: 0; transform-origin: right center; transform: rotateY(-90deg);
-    background: linear-gradient(to left, #a07a4c, #3a2a1a); }
-  .wall.t { top: 0;   transform-origin: center top;   transform: rotateX(-90deg);
-    background: linear-gradient(to bottom, #6a5236, #241a10); }
-  .wall.b { bottom: 0; transform-origin: center bottom; transform: rotateX(90deg);
-    background: linear-gradient(to top, #9c7a50, #35281a); }
-
-  /* 층: 뒤 → 앞 */
-  .back img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .cutout { position: absolute; display: block; }
-  .walk .cutout { left: 5.8%; top: -5%; width: 89%; filter: drop-shadow(-6px 8px 10px rgba(60,35,10,.35)); }
-  .walk .contact { position: absolute; left: 20%; top: 66.5%; width: 60%; height: 5%; border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(60,40,15,.45), rgba(60,40,15,0)); }
-  .grass .cutout { left: -10%; bottom: -4%; width: 120%; }
-  .sun { background: radial-gradient(circle at 92% 18%, rgba(255,214,150,.45), rgba(255,214,150,0) 45%); }
-
-  canvas.leaves { width: 100%; height: 100%; display: block; }
-
-  .shade { background:
+  /* ── 3D를 못 띄울 때 보여 줄 평면 포스터 ── */
+  .flat { display: none; position: absolute; inset: 0; overflow: hidden; border-radius: 4px;
+    border: 2.4cqw solid #1c150e; background: #1c150e; }
+  .stage.is-flat .flat { display: block; }
+  .stage.is-flat canvas.gl { display: none; }
+  .flat img { position: absolute; display: block; }
+  .flat .bg { inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .flat .walk { left: 5.8%; top: -5%; width: 89%; }
+  .flat .grass { left: -10%; bottom: -4%; width: 120%; }
+  .flat .shade { position: absolute; inset: 0; background:
       linear-gradient(to bottom, rgba(20,14,8,.45) 0%, rgba(20,14,8,0) 14%),
       linear-gradient(to top, rgba(18,12,6,.94) 0%, rgba(18,12,6,.7) 22%, rgba(18,12,6,0) 42%); }
-
-  /* 앞 유리와 액자 테두리 */
-  .sheen { background: linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.07) 46%,
-      rgba(255,255,255,.16) 50%, rgba(255,255,255,.05) 55%, rgba(255,255,255,0) 63%);
-    background-size: 260% 100%; background-position: var(--sheen, 50%) 0; }
-  /* 주의: 상자 안 요소에 mix-blend-mode 를 쓰면 브라우저가 입체를 납작하게 만들어 버림 */
-  .bezel { border: calc(var(--u) * 2.4) solid #1c150e; border-radius: 4px;
-    box-shadow: inset 0 0 calc(var(--u) * 5) rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.07); }
-
-  /* ── 포스터 글자 (액자 밖으로 떠 있음) ── */
-  .top { display: flex; justify-content: space-between; padding: calc(var(--u) * 6) calc(var(--u) * 7) 0;
-    font-size: calc(var(--u) * 2.3); letter-spacing: .18em; color: rgba(255,255,255,.85);
-    text-shadow: 0 1px 6px rgba(0,0,0,.5); }
-  .top b { color: #f0bb66; font-weight: 700; }
-  .credit { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center;
-    padding: 0 calc(var(--u) * 7) calc(var(--u) * 9.5); }
-  .copy { margin: 0; font-size: calc(var(--u) * 3.2); line-height: 1.6; color: rgba(255,255,255,.95);
-    text-shadow: 0 2px 10px rgba(0,0,0,.85); }
-  .copy-wrap { padding-bottom: calc(var(--u) * 33); }
-  h1 { margin: 0; font-size: calc(var(--u) * 8.6); line-height: 1.13; font-weight: 800; letter-spacing: -.04em;
-    text-shadow: 0 calc(var(--u) * .8) calc(var(--u) * 3) rgba(0,0,0,.75); }
-  h1 em { font-style: normal; color: #f0bb66; }
-  .title-wrap { padding-bottom: calc(var(--u) * 5.5); }
-  .meta { margin: calc(var(--u) * 2.6) 0 0; font-size: calc(var(--u) * 2.1); letter-spacing: .2em; color: rgba(255,255,255,.65);
-    text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .flat .top { position: absolute; left: 4.6cqw; right: 4.6cqw; top: 3.6cqw; display: flex; justify-content: space-between;
+    font-size: 2.3cqw; letter-spacing: .18em; color: rgba(255,255,255,.85); }
+  .flat .top b { color: #f0bb66; }
+  .flat .credit { position: absolute; left: 0; right: 0; bottom: 3.1cqw; text-align: center; padding: 0 5cqw; }
+  .flat .copy { margin: 0 0 5cqw; font-size: 3.2cqw; line-height: 1.6; text-shadow: 0 2px 10px rgba(0,0,0,.85); }
+  .flat h1 { margin: 0; font-size: 8.6cqw; line-height: 1.13; font-weight: 800; letter-spacing: -.04em; text-shadow: 0 .8cqw 3cqw rgba(0,0,0,.75); }
+  .flat h1 em { font-style: normal; color: #f0bb66; }
+  .flat .meta { margin: 2.6cqw 0 0; font-size: 2.1cqw; letter-spacing: .2em; color: rgba(255,255,255,.65); }
 
   /* 안내 */
-  .help { display: flex; gap: 10px; align-items: center; font-size: 13px; color: rgba(255,255,255,.6); text-align: center; }
+  .help { display: flex; gap: 10px; align-items: center; font-size: 13px; color: rgba(255,255,255,.6); text-align: center; margin: 0; }
   .help button { font: inherit; font-size: 12px; color: #fff; background: rgba(255,255,255,.1);
     border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
   .help button[hidden] { display: none; }
@@ -89,25 +54,22 @@
 </head>
 <body>
 
-<figure class="stage" id="stage" aria-label="드라마 「비 오는 날, 보리를 만났다」 3D 포스터. 깊이가 있는 액자 상자 안에 노을 지는 한강 산책길이 펼쳐지고, 크림색 가디건과 하얀 롱스커트를 입은 지우가 목줄을 쥐고 누렁이 보리와 함께 걷는다. 앞쪽에는 들풀이, 층 사이로는 노란 은행잎이 떨어진다.">
+<figure class="stage" id="stage" role="img" aria-label="드라마 「비 오는 날, 보리를 만났다」 3D 포스터. 깊이가 있는 나무 액자 상자 안에 노을 지는 한강 산책길이 펼쳐지고, 크림색 가디건과 하얀 롱스커트를 입은 지우가 목줄을 쥐고 누렁이 보리와 함께 걷는다. 앞쪽에는 들풀이 있고, 상자 안 공간에는 노란 은행잎이 빙글빙글 돌며 떨어진다.">
   <div class="floor-shadow"></div>
-  <div class="box" id="box">
-    <div class="wall l"></div><div class="wall r"></div><div class="wall t"></div><div class="wall b"></div>
+  <canvas class="gl" id="gl" aria-hidden="true"></canvas>
 
-    <div class="layer back clip" style="--z:-46"><img src="images/3d/riverside.jpg" alt=""></div>
-    <div class="layer clip" style="--z:-36"><canvas class="leaves" data-depth="far"></canvas></div>
-    <div class="layer walk clip" style="--z:-22"><div class="contact"></div><img class="cutout" src="images/3d/walk.webp" alt=""></div>
-    <div class="layer clip" style="--z:-13"><canvas class="leaves" data-depth="mid"></canvas></div>
-    <div class="layer grass clip" style="--z:-6"><img class="cutout" src="images/3d/grass.webp" alt=""></div>
-    <div class="layer clip" style="--z:-3"><canvas class="leaves" data-depth="near"></canvas></div>
-    <div class="layer sun" style="--z:-2"></div>
-    <div class="layer shade" style="--z:-1"></div>
-    <div class="layer sheen" id="sheen" style="--z:0"></div>
-    <div class="layer bezel" style="--z:0"></div>
-
-    <div class="layer top" style="--z:2" aria-hidden="true"><span><b>1화</b> 공개</span><span>휴먼 · 힐링</span></div>
-    <div class="layer credit copy-wrap" style="--z:7"><p class="copy">어쩌면 그날 구조된 건<br>보리가 아니라 나였을지도 모른다.</p></div>
-    <div class="layer credit title-wrap" style="--z:15"><h1>비 오는 날,<br><em>보리</em>를 만났다</h1><p class="meta">주간 회고 드라마 · 일주일, 일곱 장면</p></div>
+  <!-- 3D를 띄울 수 없을 때만 보이는 평면 포스터 -->
+  <div class="flat" aria-hidden="true">
+    <img class="bg" src="images/3d/riverside.jpg" alt="">
+    <img class="walk" src="images/3d/walk.webp" alt="">
+    <img class="grass" src="images/3d/grass.webp" alt="">
+    <div class="shade"></div>
+    <div class="top"><span><b>1화</b> 공개</span><span>휴먼 · 힐링</span></div>
+    <div class="credit">
+      <p class="copy">어쩌면 그날 구조된 건<br>보리가 아니라 나였을지도 모른다.</p>
+      <h1>비 오는 날,<br><em>보리</em>를 만났다</h1>
+      <p class="meta">주간 회고 드라마 · 일주일, 일곱 장면</p>
+    </div>
   </div>
   <figcaption class="sr">어쩌면 그날 구조된 건 보리가 아니라 나였을지도 모른다. 비 오는 날, 보리를 만났다.</figcaption>
 </figure>
@@ -115,84 +77,260 @@
 <p class="help"><span id="helpText">마우스를 움직이거나 끌어서 액자 속을 들여다보세요</span>
   <button type="button" id="gyroBtn" hidden>휴대폰 기울여 보기</button></p>
 
-<script>
-(() => {
-  const stage = document.getElementById("stage");
-  const box = document.getElementById("box");
-  const sheen = document.getElementById("sheen");
-  const canvases = [...document.querySelectorAll("canvas.leaves")];
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<script type="module">
+const stage = document.getElementById("stage");
+const helpText = document.getElementById("helpText");
+
+function showFlat(msg) {
+  stage.classList.add("is-flat");
+  stage.style.cursor = "default";
+  helpText.textContent = msg;
+}
+
+// 파일을 더블클릭해서 열면(file://) 브라우저 보안 때문에 3D 그림판에 사진을 못 올림
+if (location.protocol === "file:") {
+  showFlat("파일로 직접 열면 평면으로 보여요. 홈페이지(서버)에서 열면 3D로 보여요.");
+} else {
+  start().catch(err => { console.warn(err); showFlat("3D를 불러오지 못해 평면 포스터로 보여 드려요."); });
+}
+
+async function start() {
+  const THREE = await import("three");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const D2R = Math.PI / 180;
 
-  const MAX_Y = 16, MAX_X = 11;       // 최대 기울기(도)
-  let rx = 0, ry = 0, trx = 0, try_ = 0, lastInput = -1e9;
-  let W = 0, H = 0, dpr = 1;
+  // ── 크기 단위: 액자 앞면 = 가로 3 × 세로 4 ──
+  const FW = 3, FH = 4, U = FW / 100;           // U = 예전 CSS 포스터의 1u
+  const DEPTH = 1.6;                             // 상자 깊이
+  const CAM = 6.3;                               // 카메라 거리
+  const PAD = 1.18;                              // 그림판이 액자보다 18% 큼
 
-  function size() {
-    const r = stage.getBoundingClientRect();
-    W = r.width; H = r.height;
-    const u = W / 100;
-    stage.style.setProperty("--u", u + "px");
-    stage.style.perspective = (u * 210) + "px";
-    dpr = Math.min(devicePixelRatio || 1, 2);
-    canvases.forEach(c => { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); });
+  // ── 렌더러 · 장면 · 카메라 ──
+  const canvas = document.getElementById("gl");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setClearColor(0x000000, 0);
+  renderer.localClippingEnabled = true;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(2 * Math.atan((FH * PAD / 2) / CAM) / D2R, FW / FH, 0.1, 50);
+  camera.position.set(0, 0, CAM);
+
+  const group = new THREE.Group();               // 액자 상자 전체 (이걸 기울임)
+  scene.add(group);
+
+  // 액자 앞면 테두리 밖으로 나간 부분은 잘라 냄 (상자 안 물건 전용)
+  const clipLocal = [
+    new THREE.Plane(new THREE.Vector3( 1, 0, 0), FW / 2),
+    new THREE.Plane(new THREE.Vector3(-1, 0, 0), FW / 2),
+    new THREE.Plane(new THREE.Vector3( 0, 1, 0), FH / 2),
+    new THREE.Plane(new THREE.Vector3( 0,-1, 0), FH / 2),
+  ];
+  const clip = clipLocal.map(p => p.clone());
+
+  // ── 도구 ──
+  const loader = new THREE.TextureLoader();
+  const loadTex = url => new Promise((ok, fail) => loader.load(url, t => { t.colorSpace = THREE.SRGBColorSpace; ok(t); }, undefined, fail));
+  function canvasTex(w, h, draw) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d"), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    return t;
+  }
+  const see = (opts) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, ...opts });
+  function plane(w, h, material, x, y, z, order) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material);
+    m.position.set(x, y, z); m.renderOrder = order;
+    group.add(m); return m;
   }
 
-  // ── 떨어지는 은행잎: 층마다 크기·속도가 다름 ──
-  const SPEC = {
-    far:  { n: 12, size: [5, 7],   fall: [.35, .55], alpha: .7 },
-    mid:  { n: 9,  size: [8, 11],  fall: [.55, .8],  alpha: .9 },
-    near: { n: 5,  size: [13, 18], fall: [.8, 1.1],  alpha: 1 }
-  };
-  const COLORS = ["#f3c552", "#e8ac3a", "#f7d878", "#d99a2b"];
-  function rnd(a) { return a[0] + Math.random() * (a[1] - a[0]); }
-  function newLeaf(s, anywhere) {
-    return { x: Math.random(), y: anywhere ? Math.random() : -.08 - Math.random() * .2,
-      size: rnd(s.size), fall: rnd(s.fall) * (reduce ? .4 : 1), sway: Math.random() * Math.PI * 2,
-      swayAmp: 12 + Math.random() * 22, rot: Math.random() * Math.PI * 2, spin: (Math.random() - .5) * .06,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)] };
-  }
-  const leaves = canvases.map(c => {
-    const s = SPEC[c.dataset.depth];
-    return Array.from({ length: reduce ? Math.ceil(s.n / 2) : s.n }, () => newLeaf(s, true));
-  });
-  // 부채꼴 은행잎 한 장
-  function drawLeaf(ctx, l, x, y) {
-    const r = l.size;
-    ctx.save();
-    ctx.translate(x, y); ctx.rotate(l.rot);
-    ctx.scale(1, .55 + .45 * Math.abs(Math.cos(l.sway * 1.3)));   // 빙글 도는 느낌
-    ctx.fillStyle = l.color;
-    ctx.beginPath();
-    ctx.moveTo(0, r * .35);
-    ctx.lineTo(-r * .95, -r * .55);
-    ctx.quadraticCurveTo(-r * .5, -r * 1.05, -r * .06, -r * .72);
-    ctx.lineTo(0, -r * .55);
-    ctx.lineTo(r * .06, -r * .72);
-    ctx.quadraticCurveTo(r * .5, -r * 1.05, r * .95, -r * .55);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "rgba(150,100,20,.55)"; ctx.lineWidth = Math.max(1, r * .09);
-    ctx.beginPath(); ctx.moveTo(0, r * .35); ctx.lineTo(0, r * .9); ctx.stroke();   // 잎자루
-    ctx.restore();
-  }
-  function drawLeaves(dt) {
-    canvases.forEach((c, i) => {
-      const s = SPEC[c.dataset.depth], ctx = c.getContext("2d");
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = s.alpha;
-      const k = W / 500;    // 포스터 크기에 맞춰 잎 크기 조정
-      for (const l of leaves[i]) {
-        l.y += l.fall * dt / H * 1.6 * k * 1.2;
-        l.sway += .03 * dt; l.rot += l.spin * dt;
-        if (l.y > 1.1) Object.assign(l, newLeaf(s, false));
-        drawLeaf(ctx, { ...l, size: l.size * k }, l.x * W + Math.sin(l.sway) * l.swayAmp * k, l.y * H);
-      }
-      ctx.globalAlpha = 1;
+  const [riverTex, walkTex, grassTex] = await Promise.all(
+    ["images/3d/riverside.jpg", "images/3d/walk.webp", "images/3d/grass.webp"].map(loadTex));
+  const aspect = t => t.image.width / t.image.height;
+
+  // ── 상자 안쪽 벽 4개 (앞은 밝고 안쪽으로 갈수록 어두운 나무색) ──
+  function wallTex(front, back, dir) {     // dir: 그라데이션 방향 (앞 → 뒤)
+    return canvasTex(dir === "x" || dir === "-x" ? 256 : 4, dir === "x" || dir === "-x" ? 4 : 256, (ctx, w, h) => {
+      const g = dir === "x" ? ctx.createLinearGradient(0, 0, w, 0) : dir === "-x" ? ctx.createLinearGradient(w, 0, 0, 0)
+              : dir === "y" ? ctx.createLinearGradient(0, 0, 0, h) : ctx.createLinearGradient(0, h, 0, 0);
+      g.addColorStop(0, front); g.addColorStop(1, back);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
   }
+  const wallMat = map => new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide });
+  const wl = plane(DEPTH, FH, wallMat(wallTex("#8a6a45", "#2e2216", "x")),  -FW / 2, 0, -DEPTH / 2, 0); wl.rotation.y =  Math.PI / 2;
+  const wr = plane(DEPTH, FH, wallMat(wallTex("#a07a4c", "#3a2a1a", "-x")),  FW / 2, 0, -DEPTH / 2, 0); wr.rotation.y = -Math.PI / 2;
+  const wt = plane(FW, DEPTH, wallMat(wallTex("#6a5236", "#241a10", "y")),  0,  FH / 2, -DEPTH / 2, 0); wt.rotation.x =  Math.PI / 2;
+  const wb = plane(FW, DEPTH, wallMat(wallTex("#9c7a50", "#35281a", "-y")), 0, -FH / 2, -DEPTH / 2, 0); wb.rotation.x = -Math.PI / 2;
+
+  // ── 층: 뒤 → 앞 ──
+  // 1) 한강 배경 (상자 맨 뒤 벽에 딱 맞게, 남는 부분은 잘라 냄)
+  {
+    const a = aspect(riverTex), box = FW / FH;
+    if (a < box) { riverTex.repeat.set(1, a / box); riverTex.offset.set(0, (1 - a / box) / 2); }
+    else         { riverTex.repeat.set(box / a, 1); riverTex.offset.set((1 - box / a) / 2, 0); }
+    plane(FW, FH, new THREE.MeshBasicMaterial({ map: riverTex }), 0, 0, -DEPTH, 0);
+  }
+
+  // 2) 지우와 보리 (발밑 그림자 포함)
+  const Z_WALK = -0.8;
+  {
+    const w = FW * 0.89, h = w / aspect(walkTex);
+    const top = FH / 2 + FH * 0.05;
+    const shadow = canvasTex(128, 32, (ctx, w2, h2) => {
+      ctx.scale(1, h2 / w2);                       // 동그라미를 납작한 타원으로
+      const g = ctx.createRadialGradient(w2 / 2, w2 / 2, 0, w2 / 2, w2 / 2, w2 / 2);
+      g.addColorStop(0, "rgba(60,40,15,.45)"); g.addColorStop(1, "rgba(60,40,15,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w2, w2);
+    });
+    plane(FW * 0.6, FH * 0.05, see({ map: shadow, clippingPlanes: clip }), 0, FH / 2 - FH * 0.69, Z_WALK - 0.01, 3);
+    plane(w, h, see({ map: walkTex, clippingPlanes: clip }), -FW / 2 + FW * 0.058 + w / 2, top - h / 2, Z_WALK, 4);
+  }
+
+  // 3) 앞쪽 들풀
+  {
+    const w = FW * 1.2, h = w / aspect(grassTex);
+    plane(w, h, see({ map: grassTex, clippingPlanes: clip }), 0, -FH / 2 - FH * 0.04 + h / 2, -0.24, 6);
+  }
+
+  // 4) 오른쪽 위 노을빛, 위·아래 그늘 (글자가 잘 읽히게)
+  plane(FW, FH, see({ map: canvasTex(300, 400, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w * .92, h * .18, 0, w * .92, h * .18, w * .65);
+    g.addColorStop(0, "rgba(255,214,150,.45)"); g.addColorStop(1, "rgba(255,214,150,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }) }), 0, 0, -0.03, 8);
+  plane(FW, FH, see({ map: canvasTex(300, 400, (ctx, w, h) => {
+    let g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, "rgba(20,14,8,.45)"); g.addColorStop(.14, "rgba(20,14,8,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    g = ctx.createLinearGradient(0, h, 0, 0);
+    g.addColorStop(0, "rgba(18,12,6,.94)"); g.addColorStop(.22, "rgba(18,12,6,.7)"); g.addColorStop(.42, "rgba(18,12,6,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }) }), 0, 0, -0.02, 9);
+
+  // 5) 앞 유리에 비치는 빛 (기울이면 미끄러지듯 움직임)
+  const sheenTex = canvasTex(780, 400, (ctx, w, h) => {
+    const a = 115 * D2R, dx = Math.sin(a), dy = -Math.cos(a), len = Math.abs(w * dx) + Math.abs(h * dy);
+    const g = ctx.createLinearGradient(w / 2 - dx * len / 2, h / 2 - dy * len / 2, w / 2 + dx * len / 2, h / 2 + dy * len / 2);
+    [[.38, 0], [.46, .07], [.5, .16], [.55, .05], [.63, 0]].forEach(([p, o]) => g.addColorStop(p, `rgba(255,255,255,${o})`));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  });
+  sheenTex.repeat.set(1 / 2.6, 1);
+  plane(FW, FH, see({ map: sheenTex }), 0, 0, 0.005, 10);
+
+  // 6) 진짜 입체 나무 액자 테두리 (빛을 받아 반짝임)
+  {
+    const B = 2.4 * U, T = 0.09;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x2a1f14, roughness: .42, metalness: .25 });
+    [[FW, B, 0, FH / 2 - B / 2], [FW, B, 0, -FH / 2 + B / 2], [B, FH, -FW / 2 + B / 2, 0], [B, FH, FW / 2 - B / 2, 0]]
+      .forEach(([w, h, x, y]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, T), mat); m.position.set(x, y, T / 2 - 0.02); group.add(m); });
+    scene.add(new THREE.AmbientLight(0xffe2b8, 1.1));
+    const sun = new THREE.DirectionalLight(0xffd59a, 2.4); sun.position.set(3, 4, 5); scene.add(sun);
+  }
+
+  // 7) 액자 밖으로 떠 있는 글자 3장 (가까울수록 기울일 때 더 많이 움직임)
+  const FONT = '"Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif';
+  const TW = 1200, TH = 1600, u = TW / 100;
+  function line(ctx, parts, x, y, size, weight, spacing, align = "center") {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    if ("letterSpacing" in ctx) ctx.letterSpacing = spacing + "px";
+    ctx.textBaseline = "middle"; ctx.textAlign = "left";
+    const widths = parts.map(([t]) => ctx.measureText(t).width), total = widths.reduce((a, b) => a + b, 0);
+    let cx = align === "center" ? x - total / 2 : align === "right" ? x - total : x;
+    parts.forEach(([t, color], i) => { ctx.fillStyle = color; ctx.fillText(t, cx, y); cx += widths[i]; });
+  }
+  const shadow = (ctx, color, blur, dy) => { ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy; };
+  const textLayer = (z, order, draw) => plane(FW, FH, see({ map: canvasTex(TW, TH, draw) }), 0, 0, z, order);
+
+  textLayer(0.06, 11, ctx => {                      // 위쪽 작은 글씨
+    shadow(ctx, "rgba(0,0,0,.5)", 14, 2);
+    ctx.font = `700 ${2.3 * u}px ${FONT}`;
+    const w1 = ctx.measureText("1화").width + 5;
+    line(ctx, [["1화", "#f0bb66"]], 7 * u, 7.7 * u, 2.3 * u, 700, .18 * 2.3 * u, "left");
+    line(ctx, [[" 공개", "rgba(255,255,255,.85)"]], 7 * u + w1, 7.7 * u, 2.3 * u, 400, .18 * 2.3 * u, "left");
+    line(ctx, [["휴먼 · 힐링", "rgba(255,255,255,.85)"]], TW - 7 * u, 7.7 * u, 2.3 * u, 400, .18 * 2.3 * u, "right");
+  });
+  textLayer(0.21, 12, ctx => {                      // 카피
+    shadow(ctx, "rgba(0,0,0,.85)", 24, 5);
+    line(ctx, [["어쩌면 그날 구조된 건", "rgba(255,255,255,.95)"]], TW / 2, TH - 33 * u - 1.5 * 3.2 * u * 1.6, 3.2 * u, 400, 0);
+    line(ctx, [["보리가 아니라 나였을지도 모른다.", "rgba(255,255,255,.95)"]], TW / 2, TH - 33 * u - .5 * 3.2 * u * 1.6, 3.2 * u, 400, 0);
+  });
+  textLayer(0.45, 13, ctx => {                      // 제목 + 한 줄 소개
+    const size = 8.6 * u, lh = size * 1.13, metaY = TH - 5.5 * u - 1.6 * u;
+    const titleBottom = metaY - 1.6 * u - 2.6 * u;
+    shadow(ctx, "rgba(0,0,0,.75)", 3 * u, .8 * u);
+    line(ctx, [["비 오는 날,", "#fff"]], TW / 2, titleBottom - lh * 1.5, size, 800, -.04 * size);
+    line(ctx, [["보리", "#f0bb66"], ["를 만났다", "#fff"]], TW / 2, titleBottom - lh * .5, size, 800, -.04 * size);
+    shadow(ctx, "rgba(0,0,0,.8)", 14, 2);
+    line(ctx, [["주간 회고 드라마 · 일주일, 일곱 장면", "rgba(255,255,255,.65)"]], TW / 2, metaY, 2.1 * u, 400, .2 * 2.1 * u);
+  });
+
+  // ── 은행잎: 진짜 3D 공간에서 빙글빙글 돌며 떨어짐 ──
+  const leafTex = canvasTex(128, 128, (ctx, w) => {
+    const r = w * .44; ctx.translate(w / 2, w * .56);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(0, r * .35); ctx.lineTo(-r * .95, -r * .55);
+    ctx.quadraticCurveTo(-r * .5, -r * 1.05, -r * .06, -r * .72); ctx.lineTo(0, -r * .55); ctx.lineTo(r * .06, -r * .72);
+    ctx.quadraticCurveTo(r * .5, -r * 1.05, r * .95, -r * .55); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(150,110,40,.5)"; ctx.lineWidth = 1.5;
+    for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.moveTo(0, r * .3); ctx.lineTo(i * r * .25, -r * .7); ctx.stroke(); }
+    ctx.strokeStyle = "rgba(150,100,20,.8)"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(0, r * .3); ctx.lineTo(0, r * .95); ctx.stroke();
+  });
+  const leafMats = ["#f3c552", "#e8ac3a", "#f7d878", "#d99a2b"].map(c =>
+    see({ map: leafTex, color: c, side: THREE.DoubleSide, clippingPlanes: clip }));
+  const BANDS = [   // 층마다 깊이·크기·속도가 다름 (사람·풀 사이사이로 떨어짐)
+    { z: [-1.5, -0.95], n: 14, size: [.08, .1],  fall: [.0035, .0055], order: 2 },
+    { z: [-0.7, -0.32], n: 10, size: [.11, .14], fall: [.005, .008],   order: 5 },
+    { z: [-0.2, -0.05], n: 6,  size: [.15, .19], fall: [.008, .011],   order: 7 },
+  ];
+  const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  const leafGeo = new THREE.PlaneGeometry(1, 1);
+  const leaves = [];
+  function resetLeaf(l, anywhere) {
+    const b = l.band;
+    l.x0 = (Math.random() - .5) * FW;
+    l.mesh.position.set(l.x0, anywhere ? (Math.random() - .5) * FH : FH / 2 + .15 + Math.random() * .6, rnd(b.z));
+    l.fall = rnd(b.fall) * (reduce ? .4 : 1);
+    l.phase = Math.random() * Math.PI * 2; l.amp = .08 + Math.random() * .14;
+    l.spin = new THREE.Vector3((Math.random() - .5) * .08, (Math.random() - .5) * .08, (Math.random() - .5) * .05);
+    l.mesh.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+  }
+  BANDS.forEach(b => {
+    for (let i = 0; i < (reduce ? Math.ceil(b.n / 2) : b.n); i++) {
+      const mesh = new THREE.Mesh(leafGeo, leafMats[i % leafMats.length]);
+      mesh.scale.setScalar(rnd(b.size)); mesh.renderOrder = b.order; group.add(mesh);
+      const l = { mesh, band: b }; resetLeaf(l, true); leaves.push(l);
+    }
+  });
+  function moveLeaves(dt) {
+    for (const l of leaves) {
+      const p = l.mesh.position;
+      p.y -= l.fall * dt; l.phase += .025 * dt;
+      p.x = l.x0 + Math.sin(l.phase) * l.amp;
+      l.mesh.rotation.x += l.spin.x * dt; l.mesh.rotation.y += l.spin.y * dt; l.mesh.rotation.z += l.spin.z * dt;
+      if (p.y < -FH / 2 - .3) resetLeaf(l, false);
+    }
+  }
+
+  // ── 크기 맞추기 ──
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
 
   // ── 기울이기: 마우스 / 끌기 / 휴대폰 기울기 ──
+  const MAX_Y = 16, MAX_X = 11;
+  let rx = 0, ry = 0, trx = 0, try_ = 0, lastInput = -1e9;
   let dragging = false, sx = 0, sy = 0, srx = 0, sry = 0;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   addEventListener("pointermove", e => {
     if (e.pointerType !== "mouse" || dragging) return;
     try_ = (e.clientX / innerWidth - .5) * 2 * MAX_Y;
@@ -205,15 +343,14 @@
   });
   stage.addEventListener("pointermove", e => {
     if (!dragging) return;
-    const k = 120 / W;
-    try_ = clamp(sry + (e.clientX - sx) * k * 0.35, -MAX_Y * 1.6, MAX_Y * 1.6);
-    trx = clamp(srx - (e.clientY - sy) * k * 0.25, -MAX_X * 1.6, MAX_X * 1.6);
+    const k = 120 / stage.clientWidth;
+    try_ = clamp(sry + (e.clientX - sx) * k * .35, -MAX_Y * 1.6, MAX_Y * 1.6);
+    trx = clamp(srx - (e.clientY - sy) * k * .25, -MAX_X * 1.6, MAX_X * 1.6);
     lastInput = performance.now();
   });
   const stop = () => { dragging = false; };
   stage.addEventListener("pointerup", stop);
   stage.addEventListener("pointercancel", stop);
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
   function onTilt(e) {
     if (e.gamma == null) return;
@@ -229,31 +366,29 @@
         try { if (await DeviceOrientationEvent.requestPermission() === "granted") { addEventListener("deviceorientation", onTilt); gyroBtn.hidden = true; } } catch {}
       });
     } else addEventListener("deviceorientation", onTilt);
-    document.getElementById("helpText").textContent = "손가락으로 끌거나 휴대폰을 기울여 액자 속을 들여다보세요";
+    helpText.textContent = "손가락으로 끌거나 휴대폰을 기울여 액자 속을 들여다보세요";
   }
 
   // ── 매 프레임 ──
   let last = performance.now();
-  function frame(t) {
+  renderer.setAnimationLoop(t => {
     const dt = Math.min(50, t - last) / 16.67; last = t;
-    // 가만히 두면 천천히 흔들리며 깊이를 보여 줌
-    if (!dragging && t - lastInput > 2500 && !reduce) {
+    if (!dragging && t - lastInput > 2500 && !reduce) {      // 가만히 두면 천천히 흔들리며 깊이를 보여 줌
       const s = t / 1000;
       try_ = Math.sin(s * .55) * MAX_Y * .65;
       trx = Math.sin(s * .37 + 1) * MAX_X * .45;
     }
     rx += (trx - rx) * Math.min(1, .08 * dt);
     ry += (try_ - ry) * Math.min(1, .08 * dt);
-    box.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    sheen.style.setProperty("--sheen", (50 - ry * 3) + "%");
-    drawLeaves(dt);
-    requestAnimationFrame(frame);
-  }
-
-  size();
-  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(size, 120); });
-  requestAnimationFrame(frame);
-})();
+    group.rotation.set(-rx * D2R, ry * D2R, 0);
+    group.updateMatrixWorld();
+    clip.forEach((p, i) => p.copy(clipLocal[i]).applyMatrix4(group.matrixWorld));
+    sheenTex.offset.x = clamp((50 - ry * 3) / 100, 0, 1) * (1 - 1 / 2.6);
+    moveLeaves(dt);
+    renderer.render(scene, camera);
+  });
+  window.__poster = { group, renderer };   // 확인용
+}
 </script>
 </body>
 </html>
