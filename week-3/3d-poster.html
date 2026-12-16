@@ -77,10 +77,12 @@
 <p class="help"><span id="helpText">마우스를 움직이거나 끌어서 액자 속을 들여다보세요</span>
   <button type="button" id="gyroBtn" hidden>휴대폰 기울여 보기</button></p>
 
-<script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
-</script>
-<script type="module">
+<!-- Three.js를 폴더 안에 넣어 둬서 인터넷이 없거나 파일을 더블클릭해서 열어도 동작함 -->
+<script src="lib/three.min.js"></script>
+<!-- 사진 3장을 글자(data URL)로 담은 파일: 파일로 열어도 3D 그림판에 사진을 올릴 수 있음 -->
+<script src="images/3d/textures.js"></script>
+<script>
+(() => {
 const stage = document.getElementById("stage");
 const helpText = document.getElementById("helpText");
 
@@ -90,15 +92,11 @@ function showFlat(msg) {
   helpText.textContent = msg;
 }
 
-// 파일을 더블클릭해서 열면(file://) 브라우저 보안 때문에 3D 그림판에 사진을 못 올림
-if (location.protocol === "file:") {
-  showFlat("파일로 직접 열면 평면으로 보여요. 홈페이지(서버)에서 열면 3D로 보여요.");
-} else {
-  start().catch(err => { console.warn(err); showFlat("3D를 불러오지 못해 평면 포스터로 보여 드려요."); });
-}
+start().catch(err => { console.warn(err); showFlat("3D를 불러오지 못해 평면 포스터로 보여 드려요."); });
 
 async function start() {
-  const THREE = await import("three");
+  const THREE = window.THREE, TEX = window.POSTER_TEXTURES;
+  if (!THREE || !TEX) throw new Error("three.min.js 또는 textures.js를 찾지 못함");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const D2R = Math.PI / 180;
 
@@ -147,8 +145,7 @@ async function start() {
     group.add(m); return m;
   }
 
-  const [riverTex, walkTex, grassTex] = await Promise.all(
-    ["images/3d/riverside.jpg", "images/3d/walk.webp", "images/3d/grass.webp"].map(loadTex));
+  const [riverTex, walkTex, grassTex] = await Promise.all([TEX.river, TEX.walk, TEX.grass].map(loadTex));
   const aspect = t => t.image.width / t.image.height;
 
   // ── 상자 안쪽 벽 4개 (앞은 밝고 안쪽으로 갈수록 어두운 나무색) ──
@@ -389,6 +386,7 @@ async function start() {
   });
   window.__poster = { group, renderer };   // 확인용
 }
+})();
 </script>
 </body>
 </html>
