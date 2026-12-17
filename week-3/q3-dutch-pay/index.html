@@ -31,6 +31,12 @@
     @keyframes toast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
     .animate-pop { animation: pop .18s ease-out; }
     .animate-toast { animation: toast .2s ease-out; }
+    /* 돼지는 통통, 돈은 둥실둥실 */
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes float { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-8px) rotate(8deg); } }
+    .animate-bob { animation: bob 2.4s ease-in-out infinite; }
+    .animate-float { animation: float 3s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .animate-bob, .animate-float { animation: none; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -366,12 +372,102 @@
     }
 
     // ========================================
+    // 🐷 Illustrations — 직접 그린 SVG 캐릭터 (그림 파일 없이 index.html 안에)
+    // ========================================
+    // 원 기호(₩)를 글꼴 대신 선으로 그려서 어떤 기기에서도 똑같이 보이게 한다
+    function WonMark({ x, y, size, color }) {
+      const s = size / 20;
+      return (
+        <g transform={`translate(${x - 10 * s} ${y - 10 * s}) scale(${s})`} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 3 L6 17 L10 7 L14 17 L18 3" />
+          <path d="M1 8.5 H19 M1 12.5 H19" />
+        </g>
+      );
+    }
+
+    // 돼지 저금통. mood="happy" 면 눈웃음
+    function PigMascot({ mood = 'normal', className = '', label, ...rest }) {
+      return (
+        <svg viewBox="0 0 140 120" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} {...rest}>
+          {/* 꼬리 */}
+          <path d="M119 58 q13 -3 10 -12 q-3 -7 -9 -1 q-5 6 5 9" fill="none" stroke="#f472b6" strokeWidth="4" strokeLinecap="round" />
+          {/* 다리 */}
+          <rect x="38" y="84" width="15" height="20" rx="7" fill="#f9a8d4" />
+          <rect x="86" y="84" width="15" height="20" rx="7" fill="#f9a8d4" />
+          {/* 귀 */}
+          <path d="M36 34 L30 10 L56 24 Z" fill="#f9a8d4" stroke="#f9a8d4" strokeWidth="8" strokeLinejoin="round" />
+          <path d="M102 34 L108 10 L82 24 Z" fill="#f9a8d4" stroke="#f9a8d4" strokeWidth="8" strokeLinejoin="round" />
+          <path d="M38 28 L35 16 L48 23 Z" fill="#f472b6" />
+          <path d="M100 28 L103 16 L90 23 Z" fill="#f472b6" />
+          {/* 몸 */}
+          <ellipse cx="69" cy="60" rx="52" ry="40" fill="#fbcfe8" />
+          <ellipse cx="52" cy="38" rx="14" ry="7" fill="#fff" opacity=".45" transform="rotate(-20 52 38)" />
+          {/* 동전 넣는 구멍 */}
+          <rect x="59" y="24" width="20" height="5" rx="2.5" fill="#db2777" opacity=".55" />
+          {/* 눈 */}
+          {mood === 'happy' ? (
+            <g fill="none" stroke="#1f2937" strokeWidth="3.2" strokeLinecap="round">
+              <path d="M44 53 q6 -7 12 0" />
+              <path d="M82 53 q6 -7 12 0" />
+            </g>
+          ) : (
+            <g>
+              <circle cx="50" cy="51" r="5" fill="#1f2937" />
+              <circle cx="88" cy="51" r="5" fill="#1f2937" />
+              <circle cx="51.8" cy="49.2" r="1.7" fill="#fff" />
+              <circle cx="89.8" cy="49.2" r="1.7" fill="#fff" />
+            </g>
+          )}
+          {/* 볼터치 */}
+          <ellipse cx="39" cy="64" rx="7.5" ry="4.5" fill="#f472b6" opacity=".45" />
+          <ellipse cx="99" cy="64" rx="7.5" ry="4.5" fill="#f472b6" opacity=".45" />
+          {/* 코 */}
+          <ellipse cx="69" cy="66" rx="15" ry="11" fill="#f9a8d4" stroke="#f472b6" strokeWidth="2.5" />
+          <ellipse cx="64" cy="66" rx="2.8" ry="3.8" fill="#be185d" />
+          <ellipse cx="74" cy="66" rx="2.8" ry="3.8" fill="#be185d" />
+          {/* 입 */}
+          <path d="M63 83 q6 5 12 0" fill="none" stroke="#be185d" strokeWidth="2.6" strokeLinecap="round" />
+        </svg>
+      );
+    }
+
+    function MoneyBill({ className = '', ...rest }) {
+      return (
+        <svg viewBox="0 0 100 56" className={className} aria-hidden="true" {...rest}>
+          <rect x="2" y="2" width="96" height="52" rx="8" fill="#86efac" stroke="#16a34a" strokeWidth="3" />
+          <rect x="9" y="9" width="82" height="38" rx="5" fill="none" stroke="#22c55e" strokeWidth="2" strokeDasharray="4 3" />
+          <circle cx="50" cy="28" r="14" fill="#dcfce7" stroke="#16a34a" strokeWidth="2.5" />
+          <WonMark x={50} y={28} size={16} color="#15803d" />
+          <circle cx="21" cy="28" r="4" fill="#22c55e" />
+          <circle cx="79" cy="28" r="4" fill="#22c55e" />
+        </svg>
+      );
+    }
+
+    function Coin({ className = '', ...rest }) {
+      return (
+        <svg viewBox="0 0 48 48" className={className} aria-hidden="true" {...rest}>
+          <circle cx="24" cy="24" r="21" fill="#fde047" stroke="#ca8a04" strokeWidth="3" />
+          <circle cx="24" cy="24" r="15" fill="none" stroke="#eab308" strokeWidth="2" />
+          <WonMark x={24} y={24} size={15} color="#a16207" />
+          <path d="M11 17 q3 -6 9 -8" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" opacity=".7" />
+        </svg>
+      );
+    }
+
+    // ========================================
     // 🧩 Common/Layout Components
     // ========================================
     function Header() {
       return (
         <header className="pt-8 pb-6 sm:pt-12 text-center">
-          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-600 text-3xl shadow-lg shadow-emerald-600/20" aria-hidden="true">🧾</div>
+          {/* 돼지 저금통 주위로 지폐와 동전이 둥실둥실 */}
+          <div className="relative mx-auto mb-2 h-28 w-60" aria-hidden="true">
+            <div className="absolute left-2 top-8 w-16 -rotate-12"><MoneyBill className="animate-float" /></div>
+            <div className="absolute right-6 top-1 w-9"><Coin className="animate-float" style={{ animationDelay: '-1.2s' }} /></div>
+            <div className="absolute right-1 top-14 w-7"><Coin className="animate-float" style={{ animationDelay: '-.5s' }} /></div>
+            <div className="absolute left-1/2 top-0 w-28 -translate-x-1/2"><PigMascot className="animate-bob" /></div>
+          </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">치사한 MZ들의 더치페이</h1>
         </header>
       );
@@ -944,7 +1040,11 @@
         return (
           <Card>
             <CardTitle step="3" title="정산 결과" />
-            <EmptyState icon="🧾" title="차수별 금액을 넣으면 바로 계산돼요" />
+            <EmptyState
+              icon={<PigMascot className="mx-auto w-20 animate-bob" />}
+              title="차수별 금액을 넣으면 바로 계산돼요"
+              description="저금통이 배고파요 🐽"
+            />
           </Card>
         );
       }
@@ -952,6 +1052,19 @@
       return (
         <Card className="ring-2 ring-emerald-500/40" aria-live="polite">
           <CardTitle step="3" title="정산 결과" description={`총 ${won(result.total)} · 간 차수만, 술값은 마신 사람만 나눠 냈어요`} />
+
+          {/* 정산이 끝나면 돼지가 눈웃음으로 알려준다 */}
+          <div className="mb-5 flex items-center gap-3 rounded-2xl bg-pink-50 p-3 ring-1 ring-pink-100">
+            <div className="relative w-20 shrink-0">
+              <PigMascot mood="happy" className="animate-bob" label="웃는 돼지 저금통" />
+              <Coin className="absolute -right-1 -top-1 w-6 animate-float" />
+            </div>
+            <p className="relative rounded-2xl bg-white px-4 py-2.5 text-sm leading-relaxed text-slate-700 shadow-sm before:absolute before:-left-1.5 before:top-1/2 before:h-3 before:w-3 before:-translate-y-1/2 before:rotate-45 before:bg-white before:content-['']">
+              {result.transfers.length
+                ? <>딱 <b className="text-pink-600">{result.transfers.length}번</b>만 보내면 정산 끝이꿀! 🐽</>
+                : <>보낼 돈이 하나도 없꿀! 다들 딱 맞게 냈어 🐽</>}
+            </p>
+          </div>
 
           <h3 className="mb-2 text-sm font-bold text-slate-700">💰 한 사람이 낼 금액</h3>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
