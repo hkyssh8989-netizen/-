@@ -71,12 +71,23 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 |---|---|
 | [`korean-pattern-english/SKILL.md`](korean-pattern-english/SKILL.md) | 스킬 본문: 언제 쓰는지, 무엇을 어떤 모양으로 만들지 |
 | [`영어공부/`](%EC%98%81%EC%96%B4%EA%B3%B5%EB%B6%80) | 스킬로 공부한 기록: `공부기록.md`(배운 패턴 목록), `2026-12-17.md`(그날 공부 내용) |
+| [`결과물캡처/`](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98) | 내 스킬로 만든 결과물 스크린샷 2장 |
 | [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 스킬을 만들며 Claude Code와 나눈 대화 캡처 4장 |
 | [`korean-pattern-english/references/patterns.md`](korean-pattern-english/references/patterns.md) | 쓰임별 한국어 → 영어 패턴 목록 40개 (★ 기본 패턴 표시) |
 
 ## 만든 방법
 
 클로드 코드에서 Anthropic 예시 스킬 **skill-creator**로 만들었어요. "~하고 싶다, 공부하고 싶다, 피자를 먹고 싶다, 운동을 배우고 싶다처럼 공통된 패턴이 필요해"라고 원하는 모양을 알려 준 뒤, 그 형식 그대로 스킬로 만들어 달라고 했어요.
+
+## 📸 내 스킬로 만든 결과물
+
+스킬이 `영어공부/2026-12-17.md`에 남긴 공부 기록을 GitHub에서 연 화면이에요.
+
+| [결과물캡처-1](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98/%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98-1.png) | 오늘의 패턴: 패턴 3개 × 문장 3개, 패턴 부분만 굵게, 포인트 |
+|---|---|
+| [결과물캡처-2](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98/%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98-2.png) | 오늘 패턴 퀴즈 + 🔁 지난 패턴 복습이 연달아 나온 모습 |
+
+![내 스킬 결과물: 오늘의 영어 패턴](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98/%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98-1.png)
 
 ## 💬 Claude Code와 스킬을 만든 대화 (4장)
 
