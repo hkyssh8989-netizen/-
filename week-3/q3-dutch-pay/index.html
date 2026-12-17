@@ -138,12 +138,15 @@
     }
 
     // 숫자만 받고, 화면에는 1,000 단위 쉼표를 붙여 보여주는 금액 입력칸
+    // inputMode="numeric" 으로 휴대폰에서 숫자 키패드를 띄운다 (pattern 은 예전 iPhone 용)
     function MoneyInput({ value, onChange, ...rest }) {
       const display = value === '' || value == null ? '' : Number(value).toLocaleString('ko-KR');
       return (
         <Input
           {...rest}
           inputMode="numeric"
+          pattern="[0-9]*"
+          enterKeyHint="done"
           autoComplete="off"
           suffix="원"
           value={display}
@@ -276,6 +279,8 @@
               <input
                 id={id}
                 inputMode="numeric"
+                pattern="[0-9]*"
+                enterKeyHint="done"
                 value={value}
                 onChange={(e) => {
                   const n = parseInt(e.target.value.replace(/[^\d]/g, ''), 10);
