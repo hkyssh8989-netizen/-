@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>더치페이 계산기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- ⚠️ 모든 CDN은 버전을 명시적으로 고정한다. Babel 은 반드시 7.x (8.x 는 인라인 text/babel 이 깨진다). -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* Tailwind 로 만들기 어려운 등장 애니메이션만 여기에 둔다 */
+    @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    @keyframes toast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .animate-pop { animation: pop .18s ease-out; }
+    .animate-toast { animation: toast .2s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks Destructuring
+    // ========================================
+    const { useState, useEffect, useMemo, useReducer, useRef, useCallback, useContext, createContext, useId } = React;
+
+    // ========================================
+    // 🛠️ Utilities & Shared State
+    // ========================================
+    const MAX_MONEY = 9999999999;
+
+    const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
+
+    const uid = () => Math.random().toString(36).slice(2, 9);
+
+    // 붙여넣기한 "12,000원" 같은 글자에서도 숫자만 꺼낸다
+    const parseMoney = (text) => {
+      const digits = String(text).replace(/[^\d]/g, '');
+      return digits === '' ? '' : Math.min(Number(digits), MAX_MONEY);
+    };
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        // file:// 로 열었을 때처럼 clipboard API 가 막힌 경우를 위한 대체 방법
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch {}
+        ta.remove();
+        return ok;
+      }
+    }
+
+    function usePersistentState(key, initial) {
+      const [value, setValue] = useState(() => {
+        try {
+          const saved = localStorage.getItem(key);
+          return saved !== null ? JSON.parse(saved) : initial;
+        } catch {
+          return initial;
+        }
+      });
+      useEffect(() => {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+      }, [key, value]);
+      return [value, setValue];
+    }
+
+    // 어디서든 showToast(message, tone) 로 알림을 띄울 수 있게 한다
+    const ToastContext = createContext(() => {});
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', type = 'button', children, ...rest }) {
+      const base = 'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap font-semibold rounded-xl transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed';
+      const variants = {
+        primary: 'bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800 focus-visible:ring-emerald-500',
+        secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 focus-visible:ring-slate-400',
+        danger: 'bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500',
+        ghost: 'text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:ring-slate-400',
+      };
+      const sizes = {
+        sm: 'px-3 py-1.5 text-sm',
+        md: 'px-4 py-2.5 text-sm',
+        lg: 'px-5 py-3.5 text-base',
+      };
+      return (
+        <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
+          {children}
+        </button>
+      );
+    }
+
+    function Input({ label, type = 'text', value, onChange, placeholder, error, disabled = false, suffix, className = '', inputClassName = '', ...rest }) {
+      const id = useId();
+      return (
+        <div className={className}>
+          {label && <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>}
+          <div className="relative">
+            <input
+              id={id}
+              type={type}
+              value={value}
+              onChange={onChange}
+              placeholder={placeholder}
+              disabled={disabled}
+              aria-invalid={!!error}
+              aria-describedby={error ? `${id}-error` : undefined}
+              className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-4 disabled:bg-slate-50 disabled:text-slate-400 ${error ? 'border-rose-400 focus:ring-rose-100' : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-100'} ${suffix ? 'pr-10' : ''} ${inputClassName}`}
+              {...rest}
+            />
+            {suffix && <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-sm text-slate-400">{suffix}</span>}
+          </div>
+          {error && <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>}
+        </div>
+      );
+    }
+
+    // 숫자만 받고, 화면에는 1,000 단위 쉼표를 붙여 보여주는 금액 입력칸
+    function MoneyInput({ value, onChange, ...rest }) {
+      const display = value === '' || value == null ? '' : Number(value).toLocaleString('ko-KR');
+      return (
+        <Input
+          {...rest}
+          inputMode="numeric"
+          autoComplete="off"
+          suffix="원"
+          value={display}
+          onChange={(e) => onChange(parseMoney(e.target.value))}
+        />
+      );
+    }
+
+    function Select({ label, value, onChange, options, error, className = '' }) {
+      const id = useId();
+      return (
+        <div className={className}>
+          {label && <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>}
+          <select
+            id={id}
+            value={value}
+            onChange={onChange}
+            aria-invalid={!!error}
+            className={`w-full rounded-xl border bg-white px-3.5 py-2.5 text-slate-900 transition focus:outline-none focus:ring-4 ${error ? 'border-rose-400 focus:ring-rose-100' : 'border-slate-200 focus:border-emerald-500 focus:ring-emerald-100'}`}
+          >
+            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+          {error && <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">{error}</p>}
+        </div>
+      );
+    }
+
+    function Card({ className = '', children, ...rest }) {
+      return (
+        <section className={`bg-white rounded-2xl shadow-sm ring-1 ring-slate-200/70 p-5 sm:p-6 ${className}`} {...rest}>
+          {children}
+        </section>
+      );
+    }
+
+    function CardTitle({ step, title, description, action }) {
+      return (
+        <div className="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-base sm:text-lg font-bold text-slate-900">
+              {step && <span className="grid place-items-center w-6 h-6 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{step}</span>}
+              {title}
+            </h2>
+            {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+          </div>
+          {action}
+        </div>
+      );
+    }
+
+    function Badge({ tone = 'slate', className = '', children }) {
+      const tones = {
+        slate: 'bg-slate-100 text-slate-600',
+        emerald: 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200',
+        rose: 'bg-rose-50 text-rose-700 ring-1 ring-rose-200',
+        amber: 'bg-amber-50 text-amber-700 ring-1 ring-amber-200',
+      };
+      return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tones[tone]} ${className}`}>{children}</span>;
+    }
+
+    function Tabs({ tabs, value, onChange, className = '' }) {
+      const refs = useRef([]);
+      const onKeyDown = (e, index) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+        onChange(tabs[next].value);
+        refs.current[next]?.focus();
+      };
+      return (
+        <div role="tablist" aria-label="계산 방식" className={`flex gap-1 rounded-2xl bg-slate-200/60 p-1 ${className}`}>
+          {tabs.map((tab, i) => {
+            const selected = tab.value === value;
+            return (
+              <button
+                key={tab.value}
+                ref={(el) => (refs.current[i] = el)}
+                role="tab"
+                id={`tab-${tab.value}`}
+                aria-selected={selected}
+                aria-controls={`panel-${tab.value}`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => onChange(tab.value)}
+                onKeyDown={(e) => onKeyDown(e, i)}
+                className={`flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${selected ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+              >
+                <span className="mr-1" aria-hidden="true">{tab.icon}</span>{tab.label}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function SegmentedControl({ label, options, value, onChange, className = '' }) {
+      const id = useId();
+      return (
+        <div className={className}>
+          {label && <p id={id} className="text-sm font-medium text-slate-700 mb-1.5">{label}</p>}
+          <div role="radiogroup" aria-labelledby={label ? id : undefined} className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+            {options.map((o) => {
+              const checked = o.value === value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  onClick={() => onChange(o.value)}
+                  className={`rounded-xl border px-2 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${checked ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function NumberStepper({ label, value, onChange, min = 1, max = 99, suffix = '' }) {
+      const id = useId();
+      const clamp = (n) => Math.max(min, Math.min(max, n));
+      return (
+        <div>
+          {label && <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>}
+          <div className="flex items-stretch rounded-xl border border-slate-200 bg-white overflow-hidden focus-within:ring-4 focus-within:ring-emerald-100 focus-within:border-emerald-500">
+            <button type="button" aria-label="한 명 빼기" disabled={value <= min} onClick={() => onChange(clamp(value - 1))} className="px-4 text-xl font-bold text-slate-500 hover:bg-slate-50 disabled:opacity-30">−</button>
+            <div className="relative flex-1">
+              <input
+                id={id}
+                inputMode="numeric"
+                value={value}
+                onChange={(e) => {
+                  const n = parseInt(e.target.value.replace(/[^\d]/g, ''), 10);
+                  onChange(Number.isNaN(n) ? min : clamp(n));
+                }}
+                className="w-full py-2.5 text-center text-lg font-bold text-slate-900 focus:outline-none"
+              />
+              {suffix && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate-400">{suffix}</span>}
+            </div>
+            <button type="button" aria-label="한 명 더하기" disabled={value >= max} onClick={() => onChange(clamp(value + 1))} className="px-4 text-xl font-bold text-slate-500 hover:bg-slate-50 disabled:opacity-30">+</button>
+          </div>
+        </div>
+      );
+    }
+
+    function Modal({ isOpen, onClose, title, size = 'md', children }) {
+      const panelRef = useRef(null);
+      const titleId = useId();
+      useEffect(() => {
+        if (!isOpen) return;
+        const previous = document.activeElement;
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        document.addEventListener('keydown', onKey);
+        panelRef.current?.focus();
+        return () => {
+          document.removeEventListener('keydown', onKey);
+          previous?.focus?.();
+        };
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+          <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative w-full ${sizes[size]} rounded-2xl bg-white p-6 shadow-xl focus:outline-none animate-pop`}>
+            <h2 id={titleId} className="text-lg font-bold text-slate-900">{title}</h2>
+            <div className="mt-2">{children}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function Toast({ toast }) {
+      if (!toast) return null;
+      const tones = { success: 'bg-slate-900 text-white', error: 'bg-rose-600 text-white' };
+      return (
+        <div role="status" aria-live="polite" className={`fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-5 py-3 text-sm font-semibold shadow-lg animate-toast ${tones[toast.tone] || tones.success}`}>
+          {toast.message}
+        </div>
+      );
+    }
+
+    function EmptyState({ icon, title, description, children }) {
+      return (
+        <div className="rounded-xl border-2 border-dashed border-slate-200 px-4 py-8 text-center">
+          <div className="text-3xl" aria-hidden="true">{icon}</div>
+          <p className="mt-2 font-semibold text-slate-700">{title}</p>
+          {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+          {children && <div className="mt-4">{children}</div>}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common/Layout Components
+    // ========================================
+    function Header() {
+      return (
+        <header className="pt-8 pb-6 sm:pt-12 text-center">
+          <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-600 text-3xl shadow-lg shadow-emerald-600/20" aria-hidden="true">🧾</div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">더치페이 계산기</h1>
+          <p className="mt-2 text-sm sm:text-base text-slate-500">누가 누구에게 얼마를 보내야 하는지, 한 번에 정리해 드려요</p>
+        </header>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="py-10 text-center text-xs text-slate-400">
+          입력한 내용은 이 브라우저에만 저장돼요 · 서버로 보내지 않아요
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components — ① 간단 나누기
+    // ========================================
+    const UNIT_OPTIONS = [
+      { value: 1, label: '1원' },
+      { value: 10, label: '10원' },
+      { value: 100, label: '100원' },
+      { value: 1000, label: '1,000원' },
+    ];
+
+    const METHOD_OPTIONS = [
+      { value: 'ceil', label: '올림 · 남는 돈은 총무가' },
+      { value: 'floor', label: '내림 · 모자란 돈은 총무가' },
+    ];
+
+    function SimpleSplitPage() {
+      const showToast = useContext(ToastContext);
+      const [total, setTotal] = usePersistentState('dutchpay.simple.total', '');
+      const [people, setPeople] = usePersistentState('dutchpay.simple.people', 4);
+      const [unit, setUnit] = usePersistentState('dutchpay.simple.unit', 100);
+      const [method, setMethod] = usePersistentState('dutchpay.simple.method', 'ceil');
+
+      const result = useMemo(() => {
+        if (!total || total <= 0 || people < 1) return null;
+        const exact = total / people;
+        if (method === 'ceil') {
+          const per = Math.ceil(total / (people * unit)) * unit;
+          return { kind: 'ceil', exact, per, collected: per * people, extra: per * people - total };
+        }
+        const per = Math.floor(total / (people * unit)) * unit;
+        const organizer = total - per * (people - 1);
+        return { kind: 'floor', exact, per, organizer, diff: organizer - per };
+      }, [total, people, unit, method]);
+
+      const shareText = () => {
+        if (!result) return '';
+        const head = `[더치페이] 총 ${won(total)} / ${people}명`;
+        if (result.kind === 'ceil') {
+          const tail = result.extra > 0 ? ` (남는 ${won(result.extra)}은 총무가 보관해요)` : '';
+          return `${head}\n1인당 ${won(result.per)}씩 보내주세요!${tail}`;
+        }
+        if (people === 1) return `${head}\n혼자서 ${won(total)}을 내면 돼요.`;
+        return `${head}\n1인당 ${won(result.per)}씩 보내주세요! (총무는 ${won(result.organizer)})`;
+      };
+
+      const onCopy = async () => {
+        const ok = await copyText(shareText());
+        showToast(ok ? '복사했어요! 단톡방에 붙여넣으세요 📋' : '복사하지 못했어요. 직접 선택해서 복사해 주세요', ok ? 'success' : 'error');
+      };
+
+      const onReset = () => {
+        setTotal('');
+        setPeople(4);
+        setUnit(100);
+        setMethod('ceil');
+      };
+
+      return (
+        <div className="space-y-4">
+          <Card>
+            <CardTitle
+              title="얼마를 몇 명이 나눌까요?"
+              description="총 금액과 인원만 넣으면 바로 계산돼요"
+              action={<Button variant="ghost" size="sm" onClick={onReset}>초기화</Button>}
+            />
+            <div className="space-y-4">
+              <MoneyInput label="총 금액" value={total} onChange={setTotal} placeholder="예) 128,000" inputClassName="text-lg font-bold" />
+              <div className="flex flex-wrap gap-1.5" aria-label="금액 빠르게 더하기">
+                {[10000, 50000, 100000].map((n) => (
+                  <Button key={n} variant="secondary" size="sm" onClick={() => setTotal(Math.min((Number(total) || 0) + n, MAX_MONEY))}>
+                    +{(n / 10000).toLocaleString('ko-KR')}만원
+                  </Button>
+                ))}
+              </div>
+              <NumberStepper label="인원" value={people} onChange={setPeople} min={1} max={99} suffix="명" />
+              <SegmentedControl label="끊어서 받을 단위" options={UNIT_OPTIONS} value={unit} onChange={setUnit} />
+              <SegmentedControl label="딱 나눠지지 않으면" options={METHOD_OPTIONS} value={method} onChange={setMethod} />
+            </div>
+          </Card>
+
+          <Card className="bg-gradient-to-br from-emerald-600 to-teal-600 text-white ring-0" aria-live="polite">
+            {!result ? (
+              <div className="py-6 text-center">
+                <p className="text-3xl" aria-hidden="true">💸</p>
+                <p className="mt-2 font-semibold">총 금액을 입력하면 1인당 금액이 나와요</p>
+              </div>
+            ) : (
+              <div>
+                <p className="text-sm font-medium text-emerald-100">{people === 1 ? '혼자 내면' : '1인당 보낼 돈'}</p>
+                <p className="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums">
+                  {won(result.kind === 'floor' && people === 1 ? total : result.per)}
+                </p>
+                <p className="mt-2 text-sm text-emerald-100 tabular-nums">
+                  정확히 나누면 {result.exact.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}원
+                </p>
+
+                <div className="mt-5 rounded-xl bg-white/15 p-4 text-sm leading-relaxed">
+                  {result.kind === 'ceil' && (result.extra > 0
+                    ? <p>모두 {won(result.per)}씩 내면 총 <b>{won(result.collected)}</b>이 모여서 <b>{won(result.extra)}</b>이 남아요. 남는 돈은 총무가 보관해요.</p>
+                    : <p>딱 맞아떨어져요! 모두 {won(result.per)}씩 내면 끝 🎉</p>)}
+                  {result.kind === 'floor' && people > 1 && (result.diff > 0
+                    ? <p>{people - 1}명은 {won(result.per)}씩, 총무는 <b>{won(result.organizer)}</b>을 내요. (총무가 {won(result.diff)} 더 내요)</p>
+                    : <p>딱 맞아떨어져요! 모두 {won(result.per)}씩 내면 끝 🎉</p>)}
+                  {result.kind === 'floor' && result.per === 0 && people > 1 && (
+                    <p className="mt-2 font-semibold text-amber-100">⚠️ 단위가 금액보다 커서 총무가 전부 내게 돼요. 단위를 줄여 보세요.</p>
+                  )}
+                </div>
+
+                <Button variant="secondary" size="lg" onClick={onCopy} className="mt-4 w-full border-0 text-emerald-700">
+                  📋 단톡방에 보낼 문구 복사
+                </Button>
+              </div>
+            )}
+          </Card>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components — ② 항목별 정산
+    // ========================================
+    const SAMPLE_STATE = (() => {
+      const [a, b, c, d] = ['지민', '서준', '하윤', '도윤'].map((name) => ({ id: uid(), name }));
+      return {
+        people: [a, b, c, d],
+        expenses: [
+          { id: uid(), title: '1차 고깃집', amount: 128000, payerId: a.id, sharedBy: [a.id, b.id, c.id, d.id] },
+          { id: uid(), title: '2차 노래방', amount: 40000, payerId: b.id, sharedBy: [a.id, b.id, c.id] },
+          { id: uid(), title: '집 가는 택시', amount: 18500, payerId: c.id, sharedBy: [c.id, d.id] },
+        ],
+      };
+    })();
+
+    const EMPTY_STATE = { people: [], expenses: [] };
+
+    function ledgerReducer(state, action) {
+      switch (action.type) {
+        case 'ADD_PERSON':
+          return { ...state, people: [...state.people, { id: uid(), name: action.name }] };
+        case 'REMOVE_PERSON':
+          return {
+            people: state.people.filter((p) => p.id !== action.id),
+            expenses: state.expenses.map((e) => ({ ...e, sharedBy: e.sharedBy.filter((id) => id !== action.id) })),
+          };
+        case 'ADD_EXPENSE':
+          return { ...state, expenses: [...state.expenses, { id: uid(), ...action.expense }] };
+        case 'REMOVE_EXPENSE':
+          return { ...state, expenses: state.expenses.filter((e) => e.id !== action.id) };
+        case 'LOAD':
+          return action.state;
+        default:
+          return state;
+      }
+    }
+
+    // 각자 낸 돈 − 써야 할 돈 = 차액. 차액이 큰 사람끼리 짝지어 송금 횟수를 줄인다.
+    function settle(people, expenses) {
+      const byId = Object.fromEntries(people.map((p) => [p.id, { ...p, paid: 0, spent: 0 }]));
+      let total = 0;
+      for (const e of expenses) {
+        const sharers = e.sharedBy.filter((id) => byId[id]);
+        if (!byId[e.payerId] || sharers.length === 0) continue;
+        total += e.amount;
+        byId[e.payerId].paid += e.amount;
+        // 1원 단위로 안 나눠지는 나머지는 결제한 사람이 먼저 떠안는다
+        const ordered = [...sharers].sort((x, y) => (x === e.payerId ? -1 : y === e.payerId ? 1 : 0));
+        const base = Math.floor(e.amount / ordered.length);
+        const remainder = e.amount - base * ordered.length;
+        ordered.forEach((id, i) => { byId[id].spent += base + (i < remainder ? 1 : 0); });
+      }
+      const rows = people.map((p) => ({ ...byId[p.id], balance: byId[p.id].paid - byId[p.id].spent }));
+
+      const creditors = rows.filter((r) => r.balance > 0).map((r) => ({ name: r.name, left: r.balance })).sort((x, y) => y.left - x.left);
+      const debtors = rows.filter((r) => r.balance < 0).map((r) => ({ name: r.name, left: -r.balance })).sort((x, y) => y.left - x.left);
+      const transfers = [];
+      let i = 0;
+      let j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amount = Math.min(debtors[i].left, creditors[j].left);
+        transfers.push({ from: debtors[i].name, to: creditors[j].name, amount });
+        debtors[i].left -= amount;
+        creditors[j].left -= amount;
+        if (debtors[i].left === 0) i++;
+        if (creditors[j].left === 0) j++;
+      }
+      return { rows, transfers, total };
+    }
+
+    function PeoplePanel({ people, expenses, dispatch }) {
+      const showToast = useContext(ToastContext);
+      const [name, setName] = useState('');
+      const [error, setError] = useState('');
+
+      const onAdd = (e) => {
+        e.preventDefault();
+        const trimmed = name.trim();
+        if (!trimmed) return setError('이름을 입력해 주세요');
+        if (trimmed.length > 10) return setError('이름은 10글자까지 쓸 수 있어요');
+        if (people.some((p) => p.name === trimmed)) return setError('이미 있는 이름이에요');
+        dispatch({ type: 'ADD_PERSON', name: trimmed });
+        setName('');
+        setError('');
+      };
+
+      const onRemove = (person) => {
+        if (expenses.some((e) => e.payerId === person.id)) {
+          return showToast(`${person.name}님이 결제한 지출이 있어서 뺄 수 없어요`, 'error');
+        }
+        if (expenses.some((e) => e.sharedBy.length === 1 && e.sharedBy[0] === person.id)) {
+          return showToast(`${person.name}님 혼자 나누는 지출이 있어서 뺄 수 없어요`, 'error');
+        }
+        dispatch({ type: 'REMOVE_PERSON', id: person.id });
+      };
+
+      return (
+        <Card>
+          <CardTitle step="1" title="누구누구 있나요?" description="함께한 사람을 모두 추가해 주세요" />
+          <form onSubmit={onAdd} className="flex items-start gap-2">
+            <Input
+              className="flex-1"
+              value={name}
+              onChange={(e) => { setName(e.target.value); setError(''); }}
+              placeholder="이름 입력 후 Enter"
+              error={error}
+              aria-label="참여자 이름"
+              maxLength={20}
+            />
+            <Button type="submit" className="shrink-0">추가</Button>
+          </form>
+          {people.length > 0 ? (
+            <ul className="mt-4 flex flex-wrap gap-2" aria-label="참여자 목록">
+              {people.map((p) => (
+                <li key={p.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm font-semibold text-slate-700">
+                  {p.name}
+                  <button
+                    type="button"
+                    onClick={() => onRemove(p)}
+                    aria-label={`${p.name} 빼기`}
+                    className="grid h-6 w-6 place-items-center rounded-full text-slate-400 hover:bg-slate-200 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-slate-400">아직 아무도 없어요. 두 명 이상 추가해 주세요.</p>
+          )}
+        </Card>
+      );
+    }
+
+    function ExpenseForm({ people, expenseCount, dispatch }) {
+      const showToast = useContext(ToastContext);
+      const [title, setTitle] = useState('');
+      const [amount, setAmount] = useState('');
+      const [payerId, setPayerId] = useState('');
+      // 새로 추가된 사람은 자동으로 포함되도록 "빠진 사람"만 기억한다
+      const [excluded, setExcluded] = useState([]);
+      const [errors, setErrors] = useState({});
+
+      const payer = people.some((p) => p.id === payerId) ? payerId : people[0]?.id || '';
+      const sharedBy = people.filter((p) => !excluded.includes(p.id)).map((p) => p.id);
+      const disabled = people.length < 2;
+
+      const toggle = (id) => setExcluded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+
+      const onSubmit = (e) => {
+        e.preventDefault();
+        const next = {};
+        if (!amount || amount <= 0) next.amount = '금액을 입력해 주세요';
+        if (sharedBy.length === 0) next.sharedBy = '나눌 사람을 한 명 이상 골라 주세요';
+        setErrors(next);
+        if (Object.keys(next).length) return;
+        const finalTitle = title.trim() || `지출 ${expenseCount + 1}`;
+        dispatch({ type: 'ADD_EXPENSE', expense: { title: finalTitle, amount, payerId: payer, sharedBy } });
+        showToast(`'${finalTitle}' ${won(amount)} 추가했어요`);
+        setTitle('');
+        setAmount('');
+        setExcluded([]);
+      };
+
+      return (
+        <Card>
+          <CardTitle step="2" title="어디에 얼마 썼나요?" description="결제한 사람과 같이 나눌 사람을 골라 주세요" />
+          {disabled ? (
+            <EmptyState icon="👥" title="먼저 참여자를 두 명 이상 추가해 주세요" />
+          ) : (
+            <form onSubmit={onSubmit} className="space-y-4" noValidate>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Input label="항목" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`예) 1차 고깃집`} maxLength={20} />
+                <MoneyInput label="금액" value={amount} onChange={(v) => { setAmount(v); setErrors((er) => ({ ...er, amount: undefined })); }} placeholder="0" error={errors.amount} />
+              </div>
+              <Select label="결제한 사람" value={payer} onChange={(e) => setPayerId(e.target.value)} options={people.map((p) => ({ value: p.id, label: p.name }))} />
+              <fieldset>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <legend className="text-sm font-medium text-slate-700">같이 나눌 사람 <span className="text-slate-400">({sharedBy.length}명)</span></legend>
+                  <button
+                    type="button"
+                    onClick={() => setExcluded(sharedBy.length === people.length ? people.map((p) => p.id) : [])}
+                    className="text-xs font-semibold text-emerald-700 hover:underline"
+                  >
+                    {sharedBy.length === people.length ? '모두 해제' : '모두 선택'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {people.map((p) => {
+                    const on = sharedBy.includes(p.id);
+                    return (
+                      <label key={p.id} className={`cursor-pointer select-none rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-emerald-500 ${on ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-400 line-through'}`}>
+                        <input type="checkbox" className="sr-only" checked={on} onChange={() => { toggle(p.id); setErrors((er) => ({ ...er, sharedBy: undefined })); }} />
+                        {on ? '✓ ' : ''}{p.name}
+                      </label>
+                    );
+                  })}
+                </div>
+                {errors.sharedBy && <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">{errors.sharedBy}</p>}
+                {amount > 0 && sharedBy.length > 0 && (
+                  <p className="mt-2 text-xs text-slate-500">한 명당 약 {won(amount / sharedBy.length)}</p>
+                )}
+              </fieldset>
+              <Button type="submit" size="lg" className="w-full">+ 지출 추가</Button>
+            </form>
+          )}
+        </Card>
+      );
+    }
+
+    function ExpenseList({ people, expenses, total, dispatch }) {
+      const nameOf = (id) => people.find((p) => p.id === id)?.name || '(알 수 없음)';
+      return (
+        <Card>
+          <CardTitle
+            step="3"
+            title="지출 내역"
+            description={expenses.length ? `${expenses.length}건 · 합계 ${won(total)}` : undefined}
+          />
+          {expenses.length === 0 ? (
+            <EmptyState icon="🧾" title="아직 지출이 없어요" description="위에서 지출을 추가하면 여기에 쌓여요" />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {expenses.map((e) => {
+                const everyone = e.sharedBy.length === people.length;
+                return (
+                  <li key={e.id} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate font-semibold text-slate-800">{e.title}</p>
+                        <Badge tone="emerald">{nameOf(e.payerId)} 결제</Badge>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {everyone ? `모두 함께 (${e.sharedBy.length}명)` : `${e.sharedBy.map(nameOf).join(', ')} (${e.sharedBy.length}명)`}
+                      </p>
+                    </div>
+                    <p className="shrink-0 font-bold tabular-nums text-slate-900">{won(e.amount)}</p>
+                    <button
+                      type="button"
+                      onClick={() => dispatch({ type: 'REMOVE_EXPENSE', id: e.id })}
+                      aria-label={`${e.title} 지출 삭제`}
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    >
+                      🗑
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      );
+    }
+
+    function SettlementPanel({ people, expenses, result }) {
+      const showToast = useContext(ToastContext);
+      const nameOf = (id) => people.find((p) => p.id === id)?.name || '';
+
+      const onCopy = async () => {
+        const lines = [`[더치페이 정산] 총 ${won(result.total)} / ${people.length}명`, ''];
+        expenses.forEach((e) => lines.push(`· ${e.title} ${won(e.amount)} (${nameOf(e.payerId)} 결제)`));
+        lines.push('', '💸 이렇게 보내주세요');
+        if (result.transfers.length === 0) lines.push('보낼 돈이 없어요!');
+        result.transfers.forEach((t) => lines.push(`${t.from} → ${t.to}  ${won(t.amount)}`));
+        const ok = await copyText(lines.join('\n'));
+        showToast(ok ? '정산 결과를 복사했어요 📋' : '복사하지 못했어요', ok ? 'success' : 'error');
+      };
+
+      if (expenses.length === 0) return null;
+
+      return (
+        <Card className="ring-2 ring-emerald-500/40" aria-live="polite">
+          <CardTitle step="4" title="정산 결과" description="최소한의 송금 횟수로 정리했어요" />
+
+          <div className="space-y-2">
+            {result.transfers.length === 0 ? (
+              <p className="rounded-xl bg-emerald-50 p-4 text-center font-semibold text-emerald-700">🎉 모두 딱 맞게 냈어요. 보낼 돈이 없어요!</p>
+            ) : (
+              result.transfers.map((t, i) => (
+                <div key={i} className="flex items-center gap-3 rounded-xl bg-emerald-50 px-4 py-3">
+                  <span className="font-bold text-slate-800">{t.from}</span>
+                  <span className="text-emerald-600" aria-label="에게">→</span>
+                  <span className="font-bold text-slate-800">{t.to}</span>
+                  <span className="ml-auto text-lg font-extrabold tabular-nums text-emerald-700">{won(t.amount)}</span>
+                </div>
+              ))
+            )}
+          </div>
+
+          <details className="group mt-5">
+            <summary className="cursor-pointer list-none text-sm font-semibold text-slate-500 hover:text-slate-800">
+              <span className="inline-block transition group-open:rotate-90">▸</span> 사람별 자세히 보기
+            </summary>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[320px] text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
+                    <th scope="col" className="py-2 font-medium">이름</th>
+                    <th scope="col" className="py-2 text-right font-medium">낸 돈</th>
+                    <th scope="col" className="py-2 text-right font-medium">써야 할 돈</th>
+                    <th scope="col" className="py-2 text-right font-medium">차액</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {result.rows.map((r) => (
+                    <tr key={r.id} className="border-b border-slate-100 last:border-0">
+                      <th scope="row" className="py-2.5 text-left font-semibold text-slate-800">{r.name}</th>
+                      <td className="py-2.5 text-right text-slate-600">{won(r.paid)}</td>
+                      <td className="py-2.5 text-right text-slate-600">{won(r.spent)}</td>
+                      <td className="py-2.5 text-right">
+                        {r.balance > 0 && <Badge tone="emerald">+{won(r.balance)} 받기</Badge>}
+                        {r.balance < 0 && <Badge tone="rose">{won(-r.balance)} 보내기</Badge>}
+                        {r.balance === 0 && <Badge>정산 끝</Badge>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <Button size="lg" onClick={onCopy} className="mt-5 w-full">📋 단톡방에 보낼 정산 결과 복사</Button>
+        </Card>
+      );
+    }
+
+    function DetailSplitPage() {
+      const [savedLedger, setSavedLedger] = usePersistentState('dutchpay.detail', EMPTY_STATE);
+      const [state, dispatch] = useReducer(ledgerReducer, savedLedger);
+      const [confirmOpen, setConfirmOpen] = useState(false);
+
+      useEffect(() => { setSavedLedger(state); }, [state, setSavedLedger]);
+
+      const result = useMemo(() => settle(state.people, state.expenses), [state]);
+      const isEmpty = state.people.length === 0 && state.expenses.length === 0;
+      const closeConfirm = useCallback(() => setConfirmOpen(false), []);
+
+      return (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-2 px-1">
+            <p className="text-sm text-slate-500">결제한 사람이 여럿이거나, 빠진 사람이 있을 때 써요</p>
+            {isEmpty ? (
+              <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'LOAD', state: SAMPLE_STATE })}>예시 채우기</Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>전체 초기화</Button>
+            )}
+          </div>
+
+          <PeoplePanel people={state.people} expenses={state.expenses} dispatch={dispatch} />
+          <ExpenseForm people={state.people} expenseCount={state.expenses.length} dispatch={dispatch} />
+          <ExpenseList people={state.people} expenses={state.expenses} total={result.total} dispatch={dispatch} />
+          <SettlementPanel people={state.people} expenses={state.expenses} result={result} />
+
+          <Modal isOpen={confirmOpen} onClose={closeConfirm} title="전체 초기화할까요?" size="sm">
+            <p className="text-sm text-slate-500">참여자 {state.people.length}명과 지출 {state.expenses.length}건이 모두 지워져요. 되돌릴 수 없어요.</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="secondary" onClick={closeConfirm}>취소</Button>
+              <Button variant="danger" onClick={() => { dispatch({ type: 'LOAD', state: EMPTY_STATE }); closeConfirm(); }}>초기화</Button>
+            </div>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    const TABS = [
+      { value: 'simple', label: '간단 나누기', icon: '➗' },
+      { value: 'detail', label: '항목별 정산', icon: '🧾' },
+    ];
+
+    function App() {
+      const [tab, setTab] = usePersistentState('dutchpay.tab', 'simple');
+      const [toast, setToast] = useState(null);
+
+      const showToast = useCallback((message, tone = 'success') => {
+        setToast({ message, tone, key: Date.now() });
+      }, []);
+
+      useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), 2200);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      return (
+        <ToastContext.Provider value={showToast}>
+          <div className="mx-auto max-w-xl px-4">
+            <Header />
+            <main>
+              <Tabs tabs={TABS} value={tab} onChange={setTab} className="mb-4" />
+              <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+                {tab === 'simple' ? <SimpleSplitPage /> : <DetailSplitPage />}
+              </div>
+            </main>
+            <Footer />
+          </div>
+          <Toast key={toast?.key} toast={toast} />
+        </ToastContext.Provider>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
