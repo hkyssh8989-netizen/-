@@ -479,35 +479,83 @@
     }
 
     // ========================================
-    // 📄 Page Components — ② 항목별 정산
+    // 📄 Page Components — ② 차수별 정산 🍻
     // ========================================
-    const SAMPLE_STATE = (() => {
-      const [a, b, c, d] = ['지민', '서준', '하윤', '도윤'].map((name) => ({ id: uid(), name }));
+    const MEETING_KEY = 'dutchpay.meeting';
+
+    // 새 차수는 바로 앞 차수에 온 사람들이 그대로 이어서 간다고 보고 시작한다
+    function createRound(index, people, previous) {
+      const attendees = previous ? [...previous.attendees] : people.map((p) => p.id);
+      return { id: uid(), name: `${index + 1}차`, amount: '', payerId: attendees[0] || people[0]?.id || '', attendees };
+    }
+
+    function createEmptyMeeting() {
+      return { title: '', people: [], rounds: [createRound(0, [])] };
+    }
+
+    function createSampleMeeting() {
+      const [a, b, c, d] = ['민수', '지영', '현우', '서연'].map((name) => ({ id: uid(), name }));
       return {
+        title: '송년회',
         people: [a, b, c, d],
-        expenses: [
-          { id: uid(), title: '1차 고깃집', amount: 128000, payerId: a.id, sharedBy: [a.id, b.id, c.id, d.id] },
-          { id: uid(), title: '2차 노래방', amount: 40000, payerId: b.id, sharedBy: [a.id, b.id, c.id] },
-          { id: uid(), title: '집 가는 택시', amount: 18500, payerId: c.id, sharedBy: [c.id, d.id] },
+        rounds: [
+          { id: uid(), name: '1차 삼겹살', amount: 128000, payerId: b.id, attendees: [a.id, b.id, c.id, d.id] },
+          { id: uid(), name: '2차 노래방', amount: 60000, payerId: a.id, attendees: [a.id, b.id, c.id] },
+          { id: uid(), name: '3차 포장마차', amount: 45000, payerId: c.id, attendees: [c.id, d.id] },
         ],
       };
-    })();
+    }
 
-    const EMPTY_STATE = { people: [], expenses: [] };
+    function loadMeeting() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(MEETING_KEY));
+        if (saved && Array.isArray(saved.people) && Array.isArray(saved.rounds) && saved.rounds.length > 0) return saved;
+      } catch {}
+      return createEmptyMeeting();
+    }
 
-    function ledgerReducer(state, action) {
+    function meetingReducer(state, action) {
+      const mapRound = (id, fn) => state.rounds.map((r) => (r.id === id ? fn(r) : r));
       switch (action.type) {
-        case 'ADD_PERSON':
-          return { ...state, people: [...state.people, { id: uid(), name: action.name }] };
-        case 'REMOVE_PERSON':
+        case 'SET_TITLE':
+          return { ...state, title: action.title };
+        case 'ADD_PERSON': {
+          const person = { id: uid(), name: action.name };
           return {
-            people: state.people.filter((p) => p.id !== action.id),
-            expenses: state.expenses.map((e) => ({ ...e, sharedBy: e.sharedBy.filter((id) => id !== action.id) })),
+            ...state,
+            people: [...state.people, person],
+            // 새로 온 사람은 모든 차수에 참석한 것으로 넣고, 안 간 차수는 직접 빼게 한다
+            rounds: state.rounds.map((r) => ({ ...r, attendees: [...r.attendees, person.id], payerId: r.payerId || person.id })),
           };
-        case 'ADD_EXPENSE':
-          return { ...state, expenses: [...state.expenses, { id: uid(), ...action.expense }] };
-        case 'REMOVE_EXPENSE':
-          return { ...state, expenses: state.expenses.filter((e) => e.id !== action.id) };
+        }
+        case 'REMOVE_PERSON': {
+          const people = state.people.filter((p) => p.id !== action.id);
+          return {
+            ...state,
+            people,
+            rounds: state.rounds.map((r) => {
+              const attendees = r.attendees.filter((id) => id !== action.id);
+              const payerId = r.payerId === action.id ? attendees[0] || people[0]?.id || '' : r.payerId;
+              return { ...r, attendees, payerId };
+            }),
+          };
+        }
+        case 'ADD_ROUND':
+          return { ...state, rounds: [...state.rounds, createRound(state.rounds.length, state.people, state.rounds[state.rounds.length - 1])] };
+        case 'REMOVE_ROUND':
+          return { ...state, rounds: state.rounds.filter((r) => r.id !== action.id) };
+        case 'UPDATE_ROUND':
+          return { ...state, rounds: mapRound(action.id, (r) => ({ ...r, ...action.patch })) };
+        case 'TOGGLE_ATTENDEE':
+          return {
+            ...state,
+            rounds: mapRound(action.roundId, (r) => ({
+              ...r,
+              attendees: r.attendees.includes(action.personId)
+                ? r.attendees.filter((id) => id !== action.personId)
+                : [...r.attendees, action.personId],
+            })),
+          };
         case 'LOAD':
           return action.state;
         default:
@@ -515,23 +563,29 @@
       }
     }
 
-    // 각자 낸 돈 − 써야 할 돈 = 차액. 차액이 큰 사람끼리 짝지어 송금 횟수를 줄인다.
-    function settle(people, expenses) {
-      const byId = Object.fromEntries(people.map((p) => [p.id, { ...p, paid: 0, spent: 0 }]));
-      let total = 0;
-      for (const e of expenses) {
-        const sharers = e.sharedBy.filter((id) => byId[id]);
-        if (!byId[e.payerId] || sharers.length === 0) continue;
-        total += e.amount;
-        byId[e.payerId].paid += e.amount;
+    // 차수마다 그 차수에 간 사람끼리만 나눈다.
+    // 각자 (낸 돈 − 낼 돈) 차액을 구하고, 차액이 큰 사람끼리 짝지어 송금 횟수를 줄인다.
+    function settleMeeting(people, rounds) {
+      const byId = Object.fromEntries(people.map((p) => [p.id, { ...p, paid: 0, spent: 0, parts: [] }]));
+      const counted = [];
+      rounds.forEach((r, index) => {
+        const attendees = people.map((p) => p.id).filter((id) => r.attendees.includes(id));
+        if (!r.amount || !byId[r.payerId] || attendees.length === 0) return;
+        const name = r.name.trim() || `${index + 1}차`;
+        counted.push({ ...r, name, count: attendees.length });
+        byId[r.payerId].paid += r.amount;
         // 1원 단위로 안 나눠지는 나머지는 결제한 사람이 먼저 떠안는다
-        const ordered = [...sharers].sort((x, y) => (x === e.payerId ? -1 : y === e.payerId ? 1 : 0));
-        const base = Math.floor(e.amount / ordered.length);
-        const remainder = e.amount - base * ordered.length;
-        ordered.forEach((id, i) => { byId[id].spent += base + (i < remainder ? 1 : 0); });
-      }
-      const rows = people.map((p) => ({ ...byId[p.id], balance: byId[p.id].paid - byId[p.id].spent }));
+        const ordered = [...attendees].sort((x, y) => (x === r.payerId ? -1 : y === r.payerId ? 1 : 0));
+        const base = Math.floor(r.amount / ordered.length);
+        const remainder = r.amount - base * ordered.length;
+        ordered.forEach((id, i) => {
+          const share = base + (i < remainder ? 1 : 0);
+          byId[id].spent += share;
+          byId[id].parts.push({ roundId: r.id, name, share });
+        });
+      });
 
+      const rows = people.map((p) => ({ ...byId[p.id], balance: byId[p.id].paid - byId[p.id].spent }));
       const creditors = rows.filter((r) => r.balance > 0).map((r) => ({ name: r.name, left: r.balance })).sort((x, y) => y.left - x.left);
       const debtors = rows.filter((r) => r.balance < 0).map((r) => ({ name: r.name, left: -r.balance })).sort((x, y) => y.left - x.left);
       const transfers = [];
@@ -545,10 +599,31 @@
         if (debtors[i].left === 0) i++;
         if (creditors[j].left === 0) j++;
       }
-      return { rows, transfers, total };
+      const total = counted.reduce((sum, r) => sum + r.amount, 0);
+      return { rows, transfers, total, counted };
     }
 
-    function PeoplePanel({ people, expenses, dispatch }) {
+    // 단톡방에 그대로 붙여 넣을 정산 문구
+    function buildShareText(title, result) {
+      const lines = [`🧾 ${title.trim() || '모임'} 정산`];
+      if (result.transfers.length === 0) lines.push('보낼 돈 없이 딱 맞아요! 🎉');
+      result.transfers.forEach((t) => lines.push(`${t.from} → ${t.to} ${won(t.amount)}`));
+      lines.push('');
+      lines.push(`총 ${won(result.total)}`);
+      result.counted.forEach((r) => lines.push(`· ${r.name} ${won(r.amount)} (${r.count}명)`));
+      return lines.join('\n');
+    }
+
+    function ToggleChip({ checked, onChange, children }) {
+      return (
+        <label className={`cursor-pointer select-none rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-emerald-500 ${checked ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-400 line-through'}`}>
+          <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
+          {checked ? '✓ ' : ''}{children}
+        </label>
+      );
+    }
+
+    function MeetingInfoPanel({ title, people, rounds, dispatch }) {
       const showToast = useContext(ToastContext);
       const [name, setName] = useState('');
       const [error, setError] = useState('');
@@ -565,32 +640,40 @@
       };
 
       const onRemove = (person) => {
-        if (expenses.some((e) => e.payerId === person.id)) {
-          return showToast(`${person.name}님이 결제한 지출이 있어서 뺄 수 없어요`, 'error');
-        }
-        if (expenses.some((e) => e.sharedBy.length === 1 && e.sharedBy[0] === person.id)) {
-          return showToast(`${person.name}님 혼자 나누는 지출이 있어서 뺄 수 없어요`, 'error');
+        const paidRound = rounds.find((r) => r.payerId === person.id && r.amount > 0);
+        if (paidRound) {
+          return showToast(`${person.name}님이 ${paidRound.name || '결제한 차수'}를 결제했어요. 결제한 사람을 바꾼 뒤 빼 주세요`, 'error');
         }
         dispatch({ type: 'REMOVE_PERSON', id: person.id });
       };
 
       return (
         <Card>
-          <CardTitle step="1" title="누구누구 있나요?" description="함께한 사람을 모두 추가해 주세요" />
-          <form onSubmit={onAdd} className="flex items-start gap-2">
-            <Input
-              className="flex-1"
-              value={name}
-              onChange={(e) => { setName(e.target.value); setError(''); }}
-              placeholder="이름 입력 후 Enter"
-              error={error}
-              aria-label="참여자 이름"
-              maxLength={20}
-            />
-            <Button type="submit" className="shrink-0">추가</Button>
+          <CardTitle step="1" title="어떤 모임인가요?" description="모임 이름과 참석자를 모두 넣어 주세요" />
+          <Input
+            label="모임 이름"
+            value={title}
+            onChange={(e) => dispatch({ type: 'SET_TITLE', title: e.target.value })}
+            placeholder="예) 송년회"
+            maxLength={20}
+          />
+          <form onSubmit={onAdd} className="mt-4">
+            <label htmlFor="person-name" className="block text-sm font-medium text-slate-700 mb-1.5">참석자 <span className="text-slate-400">({people.length}명)</span></label>
+            <div className="flex items-start gap-2">
+              <Input
+                id="person-name"
+                className="flex-1"
+                value={name}
+                onChange={(e) => { setName(e.target.value); setError(''); }}
+                placeholder="이름 입력 후 Enter"
+                error={error}
+                maxLength={20}
+              />
+              <Button type="submit">추가</Button>
+            </div>
           </form>
           {people.length > 0 ? (
-            <ul className="mt-4 flex flex-wrap gap-2" aria-label="참여자 목록">
+            <ul className="mt-3 flex flex-wrap gap-2" aria-label="참석자 목록">
               {people.map((p) => (
                 <li key={p.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 py-1 pl-3 pr-1 text-sm font-semibold text-slate-700">
                   {p.name}
@@ -606,152 +689,156 @@
               ))}
             </ul>
           ) : (
-            <p className="mt-3 text-sm text-slate-400">아직 아무도 없어요. 두 명 이상 추가해 주세요.</p>
+            <p className="mt-3 text-sm text-slate-400">아직 아무도 없어요. 함께한 사람을 추가해 주세요.</p>
           )}
         </Card>
       );
     }
 
-    function ExpenseForm({ people, expenseCount, dispatch }) {
-      const showToast = useContext(ToastContext);
-      const [title, setTitle] = useState('');
-      const [amount, setAmount] = useState('');
-      const [payerId, setPayerId] = useState('');
-      // 새로 추가된 사람은 자동으로 포함되도록 "빠진 사람"만 기억한다
-      const [excluded, setExcluded] = useState([]);
-      const [errors, setErrors] = useState({});
+    function RoundCard({ round, index, people, canRemove, dispatch }) {
+      const update = (patch) => dispatch({ type: 'UPDATE_ROUND', id: round.id, patch });
+      const attending = people.filter((p) => round.attendees.includes(p.id));
+      const allOn = attending.length === people.length;
+      const label = round.name.trim() || `${index + 1}차`;
 
-      const payer = people.some((p) => p.id === payerId) ? payerId : people[0]?.id || '';
-      const sharedBy = people.filter((p) => !excluded.includes(p.id)).map((p) => p.id);
-      const disabled = people.length < 2;
-
-      const toggle = (id) => setExcluded((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-
-      const onSubmit = (e) => {
-        e.preventDefault();
-        const next = {};
-        if (!amount || amount <= 0) next.amount = '금액을 입력해 주세요';
-        if (sharedBy.length === 0) next.sharedBy = '나눌 사람을 한 명 이상 골라 주세요';
-        setErrors(next);
-        if (Object.keys(next).length) return;
-        const finalTitle = title.trim() || `지출 ${expenseCount + 1}`;
-        dispatch({ type: 'ADD_EXPENSE', expense: { title: finalTitle, amount, payerId: payer, sharedBy } });
-        showToast(`'${finalTitle}' ${won(amount)} 추가했어요`);
-        setTitle('');
-        setAmount('');
-        setExcluded([]);
-      };
+      let status;
+      if (!round.amount) status = { tone: 'muted', text: '금액을 넣으면 1인당 금액이 바로 나와요' };
+      else if (attending.length === 0) status = { tone: 'error', text: '⚠️ 참석한 사람을 한 명 이상 골라 주세요' };
+      else status = { tone: 'ok', text: `${attending.length}명이 나눠서 1인당 약 ${won(round.amount / attending.length)}` };
 
       return (
-        <Card>
-          <CardTitle step="2" title="어디에 얼마 썼나요?" description="결제한 사람과 같이 나눌 사람을 골라 주세요" />
-          {disabled ? (
-            <EmptyState icon="👥" title="먼저 참여자를 두 명 이상 추가해 주세요" />
-          ) : (
-            <form onSubmit={onSubmit} className="space-y-4" noValidate>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Input label="항목" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`예) 1차 고깃집`} maxLength={20} />
-                <MoneyInput label="금액" value={amount} onChange={(v) => { setAmount(v); setErrors((er) => ({ ...er, amount: undefined })); }} placeholder="0" error={errors.amount} />
-              </div>
-              <Select label="결제한 사람" value={payer} onChange={(e) => setPayerId(e.target.value)} options={people.map((p) => ({ value: p.id, label: p.name }))} />
-              <fieldset>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <legend className="text-sm font-medium text-slate-700">같이 나눌 사람 <span className="text-slate-400">({sharedBy.length}명)</span></legend>
-                  <button
-                    type="button"
-                    onClick={() => setExcluded(sharedBy.length === people.length ? people.map((p) => p.id) : [])}
-                    className="text-xs font-semibold text-emerald-700 hover:underline"
-                  >
-                    {sharedBy.length === people.length ? '모두 해제' : '모두 선택'}
-                  </button>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {people.map((p) => {
-                    const on = sharedBy.includes(p.id);
-                    return (
-                      <label key={p.id} className={`cursor-pointer select-none rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-emerald-500 ${on ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-400 line-through'}`}>
-                        <input type="checkbox" className="sr-only" checked={on} onChange={() => { toggle(p.id); setErrors((er) => ({ ...er, sharedBy: undefined })); }} />
-                        {on ? '✓ ' : ''}{p.name}
-                      </label>
-                    );
-                  })}
-                </div>
-                {errors.sharedBy && <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">{errors.sharedBy}</p>}
-                {amount > 0 && sharedBy.length > 0 && (
-                  <p className="mt-2 text-xs text-slate-500">한 명당 약 {won(amount / sharedBy.length)}</p>
-                )}
-              </fieldset>
-              <Button type="submit" size="lg" className="w-full">+ 지출 추가</Button>
-            </form>
-          )}
-        </Card>
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="flex items-center gap-2">
+            <span className="text-lg" aria-hidden="true">🍻</span>
+            <input
+              value={round.name}
+              onChange={(e) => update({ name: e.target.value })}
+              placeholder={`${index + 1}차`}
+              maxLength={20}
+              aria-label={`${index + 1}번째 차수 이름`}
+              className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-base font-bold text-slate-900 hover:border-slate-200 focus:border-emerald-500 focus:bg-white focus:outline-none"
+            />
+            {canRemove && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'REMOVE_ROUND', id: round.id })}
+                aria-label={`${label} 삭제`}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              >
+                🗑
+              </button>
+            )}
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <MoneyInput label="금액" value={round.amount} onChange={(v) => update({ amount: v })} placeholder="0" aria-label={`${label} 금액`} />
+            <Select
+              label="결제한 사람"
+              value={round.payerId}
+              onChange={(e) => update({ payerId: e.target.value })}
+              options={people.map((p) => ({ value: p.id, label: p.name }))}
+            />
+          </div>
+
+          <fieldset className="mt-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <legend className="text-sm font-medium text-slate-700">참석한 사람 <span className="text-slate-400">({attending.length}명)</span></legend>
+              <button
+                type="button"
+                onClick={() => update({ attendees: allOn ? [] : people.map((p) => p.id) })}
+                className="text-xs font-semibold text-emerald-700 hover:underline"
+              >
+                {allOn ? '모두 해제' : '모두 선택'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {people.map((p) => (
+                <ToggleChip
+                  key={p.id}
+                  checked={round.attendees.includes(p.id)}
+                  onChange={() => dispatch({ type: 'TOGGLE_ATTENDEE', roundId: round.id, personId: p.id })}
+                >
+                  {p.name}
+                </ToggleChip>
+              ))}
+            </div>
+          </fieldset>
+
+          <p className={`mt-3 text-sm ${status.tone === 'error' ? 'font-semibold text-rose-600' : status.tone === 'ok' ? 'font-semibold text-emerald-700' : 'text-slate-400'}`} role={status.tone === 'error' ? 'alert' : undefined}>
+            {status.text}
+          </p>
+        </div>
       );
     }
 
-    function ExpenseList({ people, expenses, total, dispatch }) {
-      const nameOf = (id) => people.find((p) => p.id === id)?.name || '(알 수 없음)';
+    function RoundsPanel({ people, rounds, dispatch }) {
       return (
         <Card>
-          <CardTitle
-            step="3"
-            title="지출 내역"
-            description={expenses.length ? `${expenses.length}건 · 합계 ${won(total)}` : undefined}
-          />
-          {expenses.length === 0 ? (
-            <EmptyState icon="🧾" title="아직 지출이 없어요" description="위에서 지출을 추가하면 여기에 쌓여요" />
+          <CardTitle step="2" title="차수별 금액" description="차수마다 금액, 결제한 사람, 참석한 사람을 골라 주세요" />
+          {people.length === 0 ? (
+            <EmptyState icon="👥" title="먼저 참석자를 추가해 주세요" description="이름을 넣으면 차수마다 누가 갔는지 고를 수 있어요" />
           ) : (
-            <ul className="divide-y divide-slate-100">
-              {expenses.map((e) => {
-                const everyone = e.sharedBy.length === people.length;
-                return (
-                  <li key={e.id} className="flex items-center gap-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p className="truncate font-semibold text-slate-800">{e.title}</p>
-                        <Badge tone="emerald">{nameOf(e.payerId)} 결제</Badge>
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-slate-500">
-                        {everyone ? `모두 함께 (${e.sharedBy.length}명)` : `${e.sharedBy.map(nameOf).join(', ')} (${e.sharedBy.length}명)`}
-                      </p>
-                    </div>
-                    <p className="shrink-0 font-bold tabular-nums text-slate-900">{won(e.amount)}</p>
-                    <button
-                      type="button"
-                      onClick={() => dispatch({ type: 'REMOVE_EXPENSE', id: e.id })}
-                      aria-label={`${e.title} 지출 삭제`}
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-300 hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                    >
-                      🗑
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <div className="space-y-3">
+              {rounds.map((r, i) => (
+                <RoundCard key={r.id} round={r} index={i} people={people} canRemove={rounds.length > 1} dispatch={dispatch} />
+              ))}
+              <Button variant="secondary" size="lg" className="w-full border-dashed" onClick={() => dispatch({ type: 'ADD_ROUND' })}>
+                + {rounds.length + 1}차 추가
+              </Button>
+            </div>
           )}
         </Card>
       );
     }
 
-    function SettlementPanel({ people, expenses, result }) {
+    function MeetingResult({ title, result }) {
       const showToast = useContext(ToastContext);
-      const nameOf = (id) => people.find((p) => p.id === id)?.name || '';
+      const shareText = buildShareText(title, result);
 
       const onCopy = async () => {
-        const lines = [`[더치페이 정산] 총 ${won(result.total)} / ${people.length}명`, ''];
-        expenses.forEach((e) => lines.push(`· ${e.title} ${won(e.amount)} (${nameOf(e.payerId)} 결제)`));
-        lines.push('', '💸 이렇게 보내주세요');
-        if (result.transfers.length === 0) lines.push('보낼 돈이 없어요!');
-        result.transfers.forEach((t) => lines.push(`${t.from} → ${t.to}  ${won(t.amount)}`));
-        const ok = await copyText(lines.join('\n'));
-        showToast(ok ? '정산 결과를 복사했어요 📋' : '복사하지 못했어요', ok ? 'success' : 'error');
+        const ok = await copyText(shareText);
+        showToast(ok ? '복사했어요! 단톡방에 붙여 넣으세요 📋' : '복사하지 못했어요. 미리보기 글을 직접 선택해 복사해 주세요', ok ? 'success' : 'error');
       };
 
-      if (expenses.length === 0) return null;
+      if (result.total === 0) {
+        return (
+          <Card>
+            <CardTitle step="3" title="정산 결과" />
+            <EmptyState icon="🧾" title="차수별 금액을 넣으면 바로 계산돼요" />
+          </Card>
+        );
+      }
 
       return (
         <Card className="ring-2 ring-emerald-500/40" aria-live="polite">
-          <CardTitle step="4" title="정산 결과" description="최소한의 송금 횟수로 정리했어요" />
+          <CardTitle step="3" title="정산 결과" description={`총 ${won(result.total)} · 간 차수만 나눠 냈어요`} />
 
+          <h3 className="mb-2 text-sm font-bold text-slate-700">💰 한 사람이 낼 금액</h3>
+          <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+            {result.rows.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-4 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-bold text-slate-800">{r.name}</p>
+                    {r.paid > 0 && <Badge tone="emerald">{won(r.paid)} 결제함</Badge>}
+                  </div>
+                  <p className="mt-0.5 break-keep text-xs text-slate-500">
+                    {r.parts.length
+                      ? r.parts.map((p, i) => (
+                          <React.Fragment key={p.roundId}>
+                            {i > 0 && ' + '}
+                            <span className="whitespace-nowrap">{p.name} {won(p.share)}</span>
+                          </React.Fragment>
+                        ))
+                      : '참석한 차수가 없어요'}
+                  </p>
+                </div>
+                <p className="shrink-0 text-lg font-extrabold tabular-nums text-slate-900">{won(r.spent)}</p>
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="mt-6 mb-2 text-sm font-bold text-slate-700">💸 누가 누구에게 보내면 될까요?</h3>
           <div className="space-y-2">
             {result.transfers.length === 0 ? (
               <p className="rounded-xl bg-emerald-50 p-4 text-center font-semibold text-emerald-700">🎉 모두 딱 맞게 냈어요. 보낼 돈이 없어요!</p>
@@ -767,75 +854,45 @@
             )}
           </div>
 
-          <details className="group mt-5">
-            <summary className="cursor-pointer list-none text-sm font-semibold text-slate-500 hover:text-slate-800">
-              <span className="inline-block transition group-open:rotate-90">▸</span> 사람별 자세히 보기
-            </summary>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-[320px] text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
-                    <th scope="col" className="py-2 font-medium">이름</th>
-                    <th scope="col" className="py-2 text-right font-medium">낸 돈</th>
-                    <th scope="col" className="py-2 text-right font-medium">써야 할 돈</th>
-                    <th scope="col" className="py-2 text-right font-medium">차액</th>
-                  </tr>
-                </thead>
-                <tbody className="tabular-nums">
-                  {result.rows.map((r) => (
-                    <tr key={r.id} className="border-b border-slate-100 last:border-0">
-                      <th scope="row" className="py-2.5 text-left font-semibold text-slate-800">{r.name}</th>
-                      <td className="py-2.5 text-right text-slate-600">{won(r.paid)}</td>
-                      <td className="py-2.5 text-right text-slate-600">{won(r.spent)}</td>
-                      <td className="py-2.5 text-right">
-                        {r.balance > 0 && <Badge tone="emerald">+{won(r.balance)} 받기</Badge>}
-                        {r.balance < 0 && <Badge tone="rose">{won(-r.balance)} 보내기</Badge>}
-                        {r.balance === 0 && <Badge>정산 끝</Badge>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-
-          <Button size="lg" onClick={onCopy} className="mt-5 w-full">📋 단톡방에 보낼 정산 결과 복사</Button>
+          <h3 className="mt-6 mb-2 text-sm font-bold text-slate-700">📱 단톡방에 보낼 문구</h3>
+          <pre className="whitespace-pre-wrap rounded-xl bg-slate-900 p-4 font-sans text-sm leading-relaxed text-slate-100">{shareText}</pre>
+          <Button size="lg" onClick={onCopy} className="mt-3 w-full">📋 복사하기</Button>
         </Card>
       );
     }
 
-    function DetailSplitPage() {
-      const [savedLedger, setSavedLedger] = usePersistentState('dutchpay.detail', EMPTY_STATE);
-      const [state, dispatch] = useReducer(ledgerReducer, savedLedger);
+    function MeetingSplitPage() {
+      const [state, dispatch] = useReducer(meetingReducer, undefined, loadMeeting);
       const [confirmOpen, setConfirmOpen] = useState(false);
 
-      useEffect(() => { setSavedLedger(state); }, [state, setSavedLedger]);
+      useEffect(() => {
+        try { localStorage.setItem(MEETING_KEY, JSON.stringify(state)); } catch {}
+      }, [state]);
 
-      const result = useMemo(() => settle(state.people, state.expenses), [state]);
-      const isEmpty = state.people.length === 0 && state.expenses.length === 0;
+      const result = useMemo(() => settleMeeting(state.people, state.rounds), [state.people, state.rounds]);
+      const isEmpty = !state.title && state.people.length === 0 && state.rounds.every((r) => !r.amount);
       const closeConfirm = useCallback(() => setConfirmOpen(false), []);
 
       return (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 px-1">
-            <p className="text-sm text-slate-500">결제한 사람이 여럿이거나, 빠진 사람이 있을 때 써요</p>
+            <p className="text-sm text-slate-500">1차, 2차… 간 사람만 그 차수 금액을 나눠 내요</p>
             {isEmpty ? (
-              <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'LOAD', state: SAMPLE_STATE })}>예시 채우기</Button>
+              <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'LOAD', state: createSampleMeeting() })}>예시 채우기</Button>
             ) : (
               <Button variant="ghost" size="sm" onClick={() => setConfirmOpen(true)}>전체 초기화</Button>
             )}
           </div>
 
-          <PeoplePanel people={state.people} expenses={state.expenses} dispatch={dispatch} />
-          <ExpenseForm people={state.people} expenseCount={state.expenses.length} dispatch={dispatch} />
-          <ExpenseList people={state.people} expenses={state.expenses} total={result.total} dispatch={dispatch} />
-          <SettlementPanel people={state.people} expenses={state.expenses} result={result} />
+          <MeetingInfoPanel title={state.title} people={state.people} rounds={state.rounds} dispatch={dispatch} />
+          <RoundsPanel people={state.people} rounds={state.rounds} dispatch={dispatch} />
+          <MeetingResult title={state.title} result={result} />
 
           <Modal isOpen={confirmOpen} onClose={closeConfirm} title="전체 초기화할까요?" size="sm">
-            <p className="text-sm text-slate-500">참여자 {state.people.length}명과 지출 {state.expenses.length}건이 모두 지워져요. 되돌릴 수 없어요.</p>
+            <p className="text-sm text-slate-500">모임 이름, 참석자 {state.people.length}명, 차수 {state.rounds.length}개가 모두 지워져요. 되돌릴 수 없어요.</p>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="secondary" onClick={closeConfirm}>취소</Button>
-              <Button variant="danger" onClick={() => { dispatch({ type: 'LOAD', state: EMPTY_STATE }); closeConfirm(); }}>초기화</Button>
+              <Button variant="danger" onClick={() => { dispatch({ type: 'LOAD', state: createEmptyMeeting() }); closeConfirm(); }}>초기화</Button>
             </div>
           </Modal>
         </div>
@@ -846,12 +903,13 @@
     // 🚀 App Component
     // ========================================
     const TABS = [
+      { value: 'meeting', label: '차수별 정산', icon: '🍻' },
       { value: 'simple', label: '간단 나누기', icon: '➗' },
-      { value: 'detail', label: '항목별 정산', icon: '🧾' },
     ];
 
     function App() {
-      const [tab, setTab] = usePersistentState('dutchpay.tab', 'simple');
+      const [savedTab, setTab] = usePersistentState('dutchpay.tab', 'meeting');
+      const tab = TABS.some((t) => t.value === savedTab) ? savedTab : 'meeting';
       const [toast, setToast] = useState(null);
 
       const showToast = useCallback((message, tone = 'success') => {
@@ -871,7 +929,7 @@
             <main>
               <Tabs tabs={TABS} value={tab} onChange={setTab} className="mb-4" />
               <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-                {tab === 'simple' ? <SimpleSplitPage /> : <DetailSplitPage />}
+                {tab === 'meeting' ? <MeetingSplitPage /> : <SimpleSplitPage />}
               </div>
             </main>
             <Footer />
