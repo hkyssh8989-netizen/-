@@ -72,34 +72,27 @@
     color: #fff; overflow: hidden; isolation: isolate;
     background: #0d0c0a;
   }
-  .hero img.bg {
-    position: absolute; inset: 0; width: 100%; height: 100%;
-    object-fit: cover; object-position: 42% 40%; z-index: -2;
-    animation: slowzoom 18s ease-out both;
-  }
-  @keyframes slowzoom { from { transform: scale(1.08); } to { transform: scale(1); } }
-  .hero::after {
-    content: ""; position: absolute; inset: 0; z-index: -1;
-    background:
-      linear-gradient(to top, rgba(10,9,7,.92) 0%, rgba(10,9,7,.55) 38%, rgba(10,9,7,.05) 70%),
-      linear-gradient(to right, rgba(10,9,7,.55), transparent 60%);
-  }
-  .rain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .35;
-    background-image: repeating-linear-gradient(105deg, transparent 0 22px, rgba(255,255,255,.18) 22px 23px, transparent 23px 60px);
-    background-size: 200px 200px;
-    animation: fall .6s linear infinite;
-  }
-  @keyframes fall { to { background-position: -40px 200px; } }
-  @media (prefers-reduced-motion: reduce) {
-    .rain, .hero img.bg { animation: none; }
-  }
-  .hero .wrap { padding: 120px 0 72px; }
+  /* 메인 포스터 = 무빙 포스터 영상 전체를 첫 화면에 크게 (제목·카피가 영상 안에 있음) */
+  .hero { min-height: 0; display: block; padding-top: 56px; }
+  .hero-poster { position: relative; background: #000; }
+  .hero-poster video { display: block; width: 100%; aspect-ratio: 16 / 9; max-height: calc(100svh - 56px);
+    object-fit: contain; background: #000; }
+  .hero-poster::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 7%; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(13,12,10,0), #0d0c0a); }
+  .hero .wrap { padding: 28px 0 64px; text-align: center; }
+  .hero .wrap > * { margin-inline: auto; }
+  .hero .btns, .hero .meta { justify-content: center; }
+  .hero-pause { position: absolute; right: 14px; top: 14px; z-index: 1; font: inherit; font-size: 12px; color: #fff; cursor: pointer;
+    background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 5px 12px; }
+  .hero-pause:hover { background: rgba(0,0,0,.65); }
+  .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .kicker { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; letter-spacing: .08em;
     padding: 5px 12px; border: 1px solid rgba(255,255,255,.35); border-radius: 999px; margin-bottom: 18px; }
   .kicker b { color: #f0bb66; font-weight: 700; }
   .hero h1 { font-size: clamp(36px, 7vw, 76px); line-height: 1.12; margin: 0 0 16px; letter-spacing: -.035em; font-weight: 800; }
   .hero h1 em { font-style: normal; color: #f0bb66; }
-  .hero p.lead { font-size: clamp(16px, 2.1vw, 20px); max-width: 620px; margin: 0 0 28px; color: rgba(255,255,255,.88); }
+  .hero p.lead { font-size: clamp(16px, 2.1vw, 21px); max-width: 620px; margin: 0 0 18px; color: rgba(255,255,255,.95); font-style: italic; }
+  @media (min-width: 701px) { .hero p.lead { display: none; } }   /* 넓은 화면에서는 영상 속 카피가 충분히 커서 생략 */
   .hero .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: rgba(255,255,255,.75); margin-bottom: 28px; }
   .hero .meta span::before { content: "·"; margin-right: 8px; color: #f0bb66; }
   .hero .meta span:first-child::before { content: none; }
@@ -311,13 +304,18 @@
 <main id="top">
   <!-- 메인 비주얼 -->
   <section class="hero" aria-label="메인 비주얼">
-    <img class="bg" src="images/bori-scene-1.jpg" alt="비 오는 밤, 편의점 앞에서 우산을 든 서지우가 젖은 누렁이에게 소시지를 내미는 장면">
-    <div class="rain" aria-hidden="true"></div>
+    <!-- 메인 포스터: 가장 마음에 드는 무빙 포스터를 첫 화면에 크게 -->
+    <div class="hero-poster">
+      <video id="heroVideo" src="videos/bori-moving-poster.mp4" poster="images/moving-poster-cover.jpg"
+             autoplay muted loop playsinline preload="auto"
+             aria-label="메인 무빙 포스터: 비 오는 밤 편의점 앞, 우산을 든 서지우가 내민 소시지를 젖은 누렁이 보리가 다 받아먹는 영상. 카피와 드라마 제목이 함께 나온다."></video>
+      <button type="button" class="hero-pause" id="heroPause" aria-pressed="false">❚❚ 영상 멈춤</button>
+    </div>
     <div class="wrap">
-      <div class="kicker"><b>주간 회고 드라마</b> 1화 공개 · 일주일, 일곱 장면</div>
-      <h1>비 오는 날,<br><em>보리</em>를 만났다</h1>
-      <p class="logline-hero"><span class="tag">로그라인</span>비 오는 밤 편의점 앞에서 만난 떠돌이 누렁이를 덜컥 임시 보호하게 된 자취 3년 차 직장인이, 단 일주일 만에 그 아이의 가족이 되어 가는 이야기.</p>
+      <div class="kicker"><b>메인 포스터</b> 무빙 포스터 · 1화 공개</div>
+      <h1 class="vh">비 오는 날, 보리를 만났다</h1>
       <p class="lead">어쩌면 그날 구조된 건 보리가 아니라 나였을지도 모른다.</p>
+      <p class="logline-hero"><span class="tag">로그라인</span>비 오는 밤 편의점 앞에서 만난 떠돌이 누렁이를 덜컥 임시 보호하게 된 자취 3년 차 직장인이, 단 일주일 만에 그 아이의 가족이 되어 가는 이야기.</p>
       <div class="meta"><span>휴먼 · 힐링</span><span>1화 · 7장면</span><span>전체 관람가</span></div>
       <div class="btns">
         <a class="btn primary" href="#episode">▶ 1화 다시보기</a>
@@ -722,6 +720,17 @@
   viewer.addEventListener("click", e => { if (e.target === viewer) viewer.close(); });
 
   show(0);
+
+  // 첫 화면 메인 포스터 영상: 멈춤 버튼, 움직임 줄이기 설정이면 처음부터 멈춤
+  const heroVideo = document.getElementById("heroVideo");
+  const heroPause = document.getElementById("heroPause");
+  const setHero = play => {
+    play ? heroVideo.play().catch(() => {}) : heroVideo.pause();
+    heroPause.textContent = play ? "❚❚ 영상 멈춤" : "▶ 영상 재생";
+    heroPause.setAttribute("aria-pressed", String(!play));
+  };
+  heroPause.addEventListener("click", () => setHero(heroVideo.paused));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) setHero(false);
 
   // 무빙 포스터: 누르면 멈춤 / 다시 재생
   const moving = document.getElementById("movingPoster");
