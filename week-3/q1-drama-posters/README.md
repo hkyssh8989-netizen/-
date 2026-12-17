@@ -41,6 +41,18 @@ GitHub 화면에서 바로 움직이도록 영상을 GIF로 바꾼 미리보기�
 | [`lib/three.min.js`](lib/three.min.js) | Three.js r159 (인터넷 없이도 3D가 되도록 폴더에 넣어 둠) |
 | [`포스터-완성화면.jpg`](%ED%8F%AC%EC%8A%A4%ED%84%B0-%EC%99%84%EC%84%B1%ED%99%94%EB%A9%B4.jpg) | 위 완성 화면 캡처 |
 | [`무빙포스터-미리보기.gif`](%EB%AC%B4%EB%B9%99%ED%8F%AC%EC%8A%A4%ED%84%B0-%EB%AF%B8%EB%A6%AC%EB%B3%B4%EA%B8%B0.gif) | GitHub에서 바로 움직이는 무빙 포스터 미리보기 (GIF) |
+| [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 포스터를 만들며 Claude Code에게 수정을 요청한 대화 캡처 6장 |
+
+## Claude Code에게 요청한 수정 6가지
+
+| 캡처 | 요청 |
+|---|---|
+| [대화캡처-1](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-1.png) | 모든 포스터에 드라마 제목과 카피 넣기 |
+| [대화캡처-2](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-2.png) | 무빙 포스터를 8초로 줄이고 보리가 소시지를 다 먹게 |
+| [대화캡처-3](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-3.png) | 3D 포스터를 산책 장면으로, 지우 옷은 가디건과 하얀 롱치마로 |
+| [대화캡처-4](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-4.png) | 3D 포스터를 Three.js로 바꾸기 |
+| [대화캡처-5](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-5.png) | 3D 포스터가 안 움직이는 문제 고치기 |
+| [대화캡처-6](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-6.png) | GitHub에서 무빙 포스터 영상이 보이게 하기 |
 
 ## 보는 방법
 
