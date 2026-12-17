@@ -333,6 +333,23 @@
       );
     }
 
+    function Switch({ checked, onChange, label, className = '' }) {
+      return (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          onClick={() => onChange(!checked)}
+          className={`flex w-full items-center justify-between gap-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-lg ${className}`}
+        >
+          <span className="text-sm font-semibold text-slate-700">{label}</span>
+          <span className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-amber-500' : 'bg-slate-300'}`}>
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+          </span>
+        </button>
+      );
+    }
+
     function EmptyState({ icon, title, description, children }) {
       return (
         <div className="rounded-xl border-2 border-dashed border-slate-200 px-4 py-8 text-center">
@@ -491,7 +508,18 @@
     // 새 차수는 바로 앞 차수에 온 사람들이 그대로 이어서 간다고 보고 시작한다
     function createRound(index, people, previous) {
       const attendees = previous ? [...previous.attendees] : people.map((p) => p.id);
-      return { id: uid(), name: `${index + 1}차`, amount: '', payerId: attendees[0] || people[0]?.id || '', attendees };
+      // 술 마신 사람도 앞 차수와 같다고 보고 시작한다 (술값 나누기는 꺼진 채로)
+      const drinkers = previous?.drinkers ? [...previous.drinkers] : [...attendees];
+      return {
+        id: uid(),
+        name: `${index + 1}차`,
+        amount: '',
+        payerId: attendees[0] || people[0]?.id || '',
+        attendees,
+        splitDrinks: false,
+        drinkAmount: '',
+        drinkers,
+      };
     }
 
     function createEmptyMeeting() {
@@ -504,7 +532,11 @@
         title: '송년회',
         people: [a, b, c, d],
         rounds: [
-          { id: uid(), name: '1차 삼겹살', amount: 128000, payerId: b.id, attendees: [a.id, b.id, c.id, d.id] },
+          // 서연은 1차에서 술을 안 마셔서 술값 40,000원은 나머지 3명이 나눈다
+          {
+            id: uid(), name: '1차 삼겹살', amount: 128000, payerId: b.id, attendees: [a.id, b.id, c.id, d.id],
+            splitDrinks: true, drinkAmount: 40000, drinkers: [a.id, b.id, c.id],
+          },
           { id: uid(), name: '2차 노래방', amount: 60000, payerId: a.id, attendees: [a.id, b.id, c.id] },
           { id: uid(), name: '3차 포장마차', amount: 45000, payerId: c.id, attendees: [c.id, d.id] },
         ],
@@ -530,7 +562,12 @@
             ...state,
             people: [...state.people, person],
             // 새로 온 사람은 모든 차수에 참석한 것으로 넣고, 안 간 차수는 직접 빼게 한다
-            rounds: state.rounds.map((r) => ({ ...r, attendees: [...r.attendees, person.id], payerId: r.payerId || person.id })),
+            rounds: state.rounds.map((r) => ({
+              ...r,
+              attendees: [...r.attendees, person.id],
+              drinkers: [...(r.drinkers || r.attendees), person.id],
+              payerId: r.payerId || person.id,
+            })),
           };
         }
         case 'REMOVE_PERSON': {
@@ -540,8 +577,9 @@
             people,
             rounds: state.rounds.map((r) => {
               const attendees = r.attendees.filter((id) => id !== action.id);
+              const drinkers = (r.drinkers || r.attendees).filter((id) => id !== action.id);
               const payerId = r.payerId === action.id ? attendees[0] || people[0]?.id || '' : r.payerId;
-              return { ...r, attendees, payerId };
+              return { ...r, attendees, drinkers, payerId };
             }),
           };
         }
@@ -561,6 +599,19 @@
                 : [...r.attendees, action.personId],
             })),
           };
+        case 'TOGGLE_DRINKER':
+          return {
+            ...state,
+            rounds: mapRound(action.roundId, (r) => {
+              const drinkers = r.drinkers || r.attendees;
+              return {
+                ...r,
+                drinkers: drinkers.includes(action.personId)
+                  ? drinkers.filter((id) => id !== action.personId)
+                  : [...drinkers, action.personId],
+              };
+            }),
+          };
         case 'LOAD':
           return action.state;
         default:
@@ -568,7 +619,25 @@
       }
     }
 
-    // 차수마다 그 차수에 간 사람끼리만 나눈다.
+    // amount 를 ids 끼리 1원 단위로 나눈다. 안 나눠지는 나머지는 결제한 사람이 먼저 떠안는다.
+    function splitEvenly(amount, ids, payerId) {
+      const ordered = [...ids].sort((x, y) => (x === payerId ? -1 : y === payerId ? 1 : 0));
+      const base = Math.floor(amount / ordered.length);
+      const remainder = amount - base * ordered.length;
+      return Object.fromEntries(ordered.map((id, i) => [id, base + (i < remainder ? 1 : 0)]));
+    }
+
+    // 이 차수의 술값 나누기 설정을 확인한다.
+    // null = 술값을 따로 안 나눔, { error } = 설정이 잘못됨, { drinkAmount, drinkers } = 따로 나눔
+    function getDrinkSplit(round, attendees) {
+      if (!round.splitDrinks || !round.drinkAmount) return null;
+      const drinkers = attendees.filter((id) => (round.drinkers || attendees).includes(id));
+      if (round.drinkAmount > round.amount) return { error: '술값이 이 차수 금액보다 커요' };
+      if (drinkers.length === 0) return { error: '술 마신 사람을 한 명 이상 골라 주세요' };
+      return { drinkAmount: round.drinkAmount, drinkers };
+    }
+
+    // 차수마다 그 차수에 간 사람끼리만 나누고, 술값은 술 마신 사람끼리만 나눈다.
     // 각자 (낸 돈 − 낼 돈) 차액을 구하고, 차액이 큰 사람끼리 짝지어 송금 횟수를 줄인다.
     function settleMeeting(people, rounds) {
       const byId = Object.fromEntries(people.map((p) => [p.id, { ...p, paid: 0, spent: 0, parts: [] }]));
@@ -577,16 +646,21 @@
         const attendees = people.map((p) => p.id).filter((id) => r.attendees.includes(id));
         if (!r.amount || !byId[r.payerId] || attendees.length === 0) return;
         const name = r.name.trim() || `${index + 1}차`;
-        counted.push({ ...r, name, count: attendees.length });
+        const drink = getDrinkSplit(r, attendees);
+        // 술값 설정이 잘못됐으면 카드에 경고를 띄우고, 계산은 모두 똑같이 나눈다
+        const drinkOk = drink && !drink.error;
+        const drinkAmount = drinkOk ? drink.drinkAmount : 0;
+
+        const foodShares = splitEvenly(r.amount - drinkAmount, attendees, r.payerId);
+        const drinkShares = drinkOk ? splitEvenly(drinkAmount, drink.drinkers, r.payerId) : {};
+
+        counted.push({ ...r, name, count: attendees.length, drinkAmount, drinkerCount: drinkOk ? drink.drinkers.length : 0 });
         byId[r.payerId].paid += r.amount;
-        // 1원 단위로 안 나눠지는 나머지는 결제한 사람이 먼저 떠안는다
-        const ordered = [...attendees].sort((x, y) => (x === r.payerId ? -1 : y === r.payerId ? 1 : 0));
-        const base = Math.floor(r.amount / ordered.length);
-        const remainder = r.amount - base * ordered.length;
-        ordered.forEach((id, i) => {
-          const share = base + (i < remainder ? 1 : 0);
+        attendees.forEach((id) => {
+          const drinkShare = drinkShares[id] || 0;
+          const share = foodShares[id] + drinkShare;
           byId[id].spent += share;
-          byId[id].parts.push({ roundId: r.id, name, share });
+          byId[id].parts.push({ roundId: r.id, name, share, drinkShare });
         });
       });
 
@@ -615,13 +689,20 @@
       result.transfers.forEach((t) => lines.push(`${t.from} → ${t.to} ${won(t.amount)}`));
       lines.push('');
       lines.push(`총 ${won(result.total)}`);
-      result.counted.forEach((r) => lines.push(`· ${r.name} ${won(r.amount)} (${r.count}명)`));
+      result.counted.forEach((r) => {
+        const drink = r.drinkAmount ? `, 🍺 술 ${won(r.drinkAmount)}은 마신 ${r.drinkerCount}명만` : '';
+        lines.push(`· ${r.name} ${won(r.amount)} (${r.count}명${drink})`);
+      });
       return lines.join('\n');
     }
 
-    function ToggleChip({ checked, onChange, children }) {
+    function ToggleChip({ checked, onChange, tone = 'emerald', children }) {
+      const on = {
+        emerald: 'border-emerald-500 bg-emerald-50 text-emerald-700 focus-within:ring-emerald-500',
+        amber: 'border-amber-500 bg-amber-100 text-amber-800 focus-within:ring-amber-500',
+      };
       return (
-        <label className={`cursor-pointer select-none rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-within:ring-2 focus-within:ring-emerald-500 ${checked ? 'border-emerald-500 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-white text-slate-400 line-through'}`}>
+        <label className={`cursor-pointer select-none rounded-full border px-3 py-1.5 text-sm font-semibold transition focus-within:ring-2 ${checked ? on[tone] : 'border-slate-200 bg-white text-slate-400 line-through'}`}>
           <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
           {checked ? '✓ ' : ''}{children}
         </label>
@@ -706,10 +787,22 @@
       const allOn = attending.length === people.length;
       const label = round.name.trim() || `${index + 1}차`;
 
+      const drinkerIds = round.drinkers || round.attendees;
+      const drinking = attending.filter((p) => drinkerIds.includes(p.id));
+      const drink = getDrinkSplit(round, attending.map((p) => p.id));
+
       let status;
       if (!round.amount) status = { tone: 'muted', text: '금액을 넣으면 1인당 금액이 바로 나와요' };
       else if (attending.length === 0) status = { tone: 'error', text: '⚠️ 참석한 사람을 한 명 이상 골라 주세요' };
+      else if (drink?.error) status = { tone: 'error', text: `⚠️ ${drink.error} (지금은 모두 똑같이 나눠 계산하고 있어요)` };
+      else if (drink && drink.drinkers.length < attending.length) {
+        const food = (round.amount - drink.drinkAmount) / attending.length;
+        const withDrink = food + drink.drinkAmount / drink.drinkers.length;
+        status = { tone: 'ok', text: `🍺 마신 사람 약 ${won(withDrink)} · 안 마신 사람 약 ${won(food)}` };
+      }
       else status = { tone: 'ok', text: `${attending.length}명이 나눠서 1인당 약 ${won(round.amount / attending.length)}` };
+
+      const toggleSplitDrinks = (on) => update(on ? { splitDrinks: true, drinkers: drinkerIds } : { splitDrinks: false });
 
       return (
         <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4">
@@ -769,6 +862,45 @@
             </div>
           </fieldset>
 
+          <div className={`mt-3 rounded-xl border p-3 transition ${round.splitDrinks ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}>
+            <Switch checked={!!round.splitDrinks} onChange={toggleSplitDrinks} label="🍺 술값은 마신 사람만 나눠 내기" />
+            {round.splitDrinks && (
+              <div className="mt-3 space-y-3">
+                <MoneyInput
+                  label={`이 중 술값 (전체 ${round.amount ? won(round.amount) : '0원'} 중)`}
+                  value={round.drinkAmount ?? ''}
+                  onChange={(v) => update({ drinkAmount: v })}
+                  placeholder="0"
+                  aria-label={`${label} 술값`}
+                />
+                <fieldset>
+                  <legend className="mb-1.5 text-sm font-medium text-slate-700">술 마신 사람 <span className="text-slate-400">({drinking.length}명)</span></legend>
+                  {attending.length === 0 ? (
+                    <p className="text-sm text-slate-400">먼저 참석한 사람을 골라 주세요</p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {attending.map((p) => (
+                        <ToggleChip
+                          key={p.id}
+                          tone="amber"
+                          checked={drinkerIds.includes(p.id)}
+                          onChange={() => dispatch({ type: 'TOGGLE_DRINKER', roundId: round.id, personId: p.id })}
+                        >
+                          {p.name}
+                        </ToggleChip>
+                      ))}
+                    </div>
+                  )}
+                </fieldset>
+                {drink && !drink.error && (
+                  <p className="text-xs text-amber-800">
+                    음식값 {won(round.amount - drink.drinkAmount)}은 {attending.length}명이, 술값 {won(drink.drinkAmount)}은 {drink.drinkers.length}명이 나눠요
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
           <p className={`mt-3 text-sm ${status.tone === 'error' ? 'font-semibold text-rose-600' : status.tone === 'ok' ? 'font-semibold text-emerald-700' : 'text-slate-400'}`} role={status.tone === 'error' ? 'alert' : undefined}>
             {status.text}
           </p>
@@ -816,7 +948,7 @@
 
       return (
         <Card className="ring-2 ring-emerald-500/40" aria-live="polite">
-          <CardTitle step="3" title="정산 결과" description={`총 ${won(result.total)} · 간 차수만 나눠 냈어요`} />
+          <CardTitle step="3" title="정산 결과" description={`총 ${won(result.total)} · 간 차수만, 술값은 마신 사람만 나눠 냈어요`} />
 
           <h3 className="mb-2 text-sm font-bold text-slate-700">💰 한 사람이 낼 금액</h3>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -832,7 +964,10 @@
                       ? r.parts.map((p, i) => (
                           <React.Fragment key={p.roundId}>
                             {i > 0 && ' + '}
-                            <span className="whitespace-nowrap">{p.name} {won(p.share)}</span>
+                            <span className="whitespace-nowrap">
+                              {p.name} {won(p.share)}
+                              {p.drinkShare > 0 && <span className="text-amber-700"> (🍺 {won(p.drinkShare)} 포함)</span>}
+                            </span>
                           </React.Fragment>
                         ))
                       : '참석한 차수가 없어요'}
@@ -881,7 +1016,7 @@
       return (
         <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 px-1">
-            <p className="text-sm text-slate-500">1차, 2차… 간 사람만 그 차수 금액을 나눠 내요</p>
+            <p className="text-sm text-slate-500">간 차수만, 술값은 마신 사람만 나눠 내요</p>
             {isEmpty ? (
               <Button variant="secondary" size="sm" onClick={() => dispatch({ type: 'LOAD', state: createSampleMeeting() })}>예시 채우기</Button>
             ) : (
