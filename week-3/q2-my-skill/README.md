@@ -71,8 +71,20 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 |---|---|
 | [`korean-pattern-english/SKILL.md`](korean-pattern-english/SKILL.md) | 스킬 본문: 언제 쓰는지, 무엇을 어떤 모양으로 만들지 |
 | [`영어공부/`](%EC%98%81%EC%96%B4%EA%B3%B5%EB%B6%80) | 스킬로 공부한 기록: `공부기록.md`(배운 패턴 목록), `2026-12-17.md`(그날 공부 내용) |
+| [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 스킬을 만들며 Claude Code와 나눈 대화 캡처 4장 |
 | [`korean-pattern-english/references/patterns.md`](korean-pattern-english/references/patterns.md) | 쓰임별 한국어 → 영어 패턴 목록 40개 (★ 기본 패턴 표시) |
 
 ## 만든 방법
 
 클로드 코드에서 Anthropic 예시 스킬 **skill-creator**로 만들었어요. "~하고 싶다, 공부하고 싶다, 피자를 먹고 싶다, 운동을 배우고 싶다처럼 공통된 패턴이 필요해"라고 원하는 모양을 알려 준 뒤, 그 형식 그대로 스킬로 만들어 달라고 했어요.
+
+## 💬 Claude Code와 스킬을 만든 대화 (4장)
+
+| | 한 일 | 내가 한 말 |
+|---|---|---|
+| [대화캡처-1](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-1.png) | skill-creator로 패턴 영어 공부 스킬 만들기 | "이 형식으로 만들어줘" |
+| [대화캡처-2](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-2.png) | 전날 공부한 패턴으로 시험 보기 추가 | "전날 공부한 거 시험보기 도 추가가능해?" |
+| [대화캡처-3](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-3.png) | 지난 패턴 복습 + 영어공부 폴더에 md 기록 | "과거 복습도 연달아 나왔으면 좋겠고, … md 기록으로 남겨줘" |
+| [대화캡처-4](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-4.png) | 공부기록에서 날짜 누르면 그날 페이지로 | "링크를 눌르면 그날 공부했던 page로 넘어가는게 추가됐으면 좋겠어" |
+
+![스킬 만들기 대화 1: skill-creator로 스킬 만들기](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-1.png)
