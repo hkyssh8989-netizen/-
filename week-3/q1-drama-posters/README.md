@@ -7,7 +7,9 @@
 ### 🌐 [홈페이지에서 포스터 3종 직접 보기](https://hkyssh8989-netizen.github.io/-/week-3/q1-drama-posters/)
 영상이 재생되고, 우산을 씌우고, 3D 액자를 기울여 볼 수 있어요.
 
-![포스터 3종 완성 화면](%ED%8F%AC%EC%8A%A4%ED%84%B0-%EC%99%84%EC%84%B1%ED%99%94%EB%A9%B4.jpg)
+![홈페이지 포스터 갤러리 화면](%ED%99%88%ED%8E%98%EC%9D%B4%EC%A7%80-%ED%8F%AC%EC%8A%A4%ED%84%B0%EA%B0%A4%EB%9F%AC%EB%A6%AC.png)
+
+▲ 홈페이지의 「공식 포스터」 갤러리 화면 (포스터 3종이 함께 걸려 있어요)
 
 ## 🎬 무빙 포스터 미리보기
 
@@ -39,7 +41,8 @@ GitHub 화면에서 바로 움직이도록 영상을 GIF로 바꾼 미리보기�
 | [`images/`](images) | 홈페이지 장면 사진, 포스터용 사진 (AI 생성) |
 | [`images/3d/`](images/3d) | 3D 포스터 층 사진 3장과, 사진을 담은 `textures.js` |
 | [`lib/three.min.js`](lib/three.min.js) | Three.js r159 (인터넷 없이도 3D가 되도록 폴더에 넣어 둠) |
-| [`포스터-완성화면.jpg`](%ED%8F%AC%EC%8A%A4%ED%84%B0-%EC%99%84%EC%84%B1%ED%99%94%EB%A9%B4.jpg) | 위 완성 화면 캡처 |
+| [`홈페이지-포스터갤러리.png`](%ED%99%88%ED%8E%98%EC%9D%B4%EC%A7%80-%ED%8F%AC%EC%8A%A4%ED%84%B0%EA%B0%A4%EB%9F%AC%EB%A6%AC.png) | 포스터 갤러리가 보이는 홈페이지 스크린샷 (위 사진) |
+| [`포스터-완성화면.jpg`](%ED%8F%AC%EC%8A%A4%ED%84%B0-%EC%99%84%EC%84%B1%ED%99%94%EB%A9%B4.jpg) | 포스터 3종을 한 장에 모은 그림 |
 | [`무빙포스터-미리보기.gif`](%EB%AC%B4%EB%B9%99%ED%8F%AC%EC%8A%A4%ED%84%B0-%EB%AF%B8%EB%A6%AC%EB%B3%B4%EA%B8%B0.gif) | GitHub에서 바로 움직이는 무빙 포스터 미리보기 (GIF) |
 | [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 포스터를 만들며 Claude Code에게 수정을 요청한 대화 캡처 6장 |
 
