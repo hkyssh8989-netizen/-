@@ -73,7 +73,7 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 | [`영어공부/`](%EC%98%81%EC%96%B4%EA%B3%B5%EB%B6%80) | 스킬로 공부한 기록: `공부기록.md`(배운 패턴 목록), `2026-12-17.md`(그날 공부 내용) |
 | [`결과물캡처/`](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98) | 내 스킬로 만든 결과물 스크린샷 2장 |
 | [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 스킬을 만들며 Claude Code와 나눈 대화 캡처 4장 |
-| [`다른수강생스킬/`](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC) | 다른 수강생 스킬(skill-frame)을 설치해서 만든 결과물 |
+| [`다른수강생스킬/`](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC) | 다른 수강생 스킬 2개(skill-frame, language-filter)를 설치해서 만든 결과물 |
 | [`korean-pattern-english/references/patterns.md`](korean-pattern-english/references/patterns.md) | 쓰임별 한국어 → 영어 패턴 목록 40개 (★ 기본 패턴 표시) |
 
 ## 만든 방법
@@ -103,6 +103,8 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 
 ## 🤝 다른 수강생 스킬 써 보기
 
+### 1. skill-frame (사진 액자)
+
 다른 수강생이 만든 **[skill-frame](https://github.com/sinnamcar/AI-Study/tree/main/week-3/과제/q2-my-skill/skill-frame)** 스킬을 설치해서 써 봤어요. 사진 여러 장을 한 장으로 모아 벽에 걸린 액자처럼 꾸며 주는 스킬이에요.
 
 - 설치: 스킬 내용을 먼저 읽고 안전한지 확인한 뒤 `.claude/skills/skill-frame/`에 넣었어요.
@@ -110,3 +112,13 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 - 한 줄 후기: 드라마 장면이 진짜 벽에 건 액자처럼 나와서 좋아요! 사진이 4장 이상이면 열 수(`-Columns 2`)를 정해 줘야 오류가 나지 않아요.
 
 ![다른 수강생 스킬 결과: 보리 장면 4장 나무 액자](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC/%EC%95%A1%EC%9E%90-%EB%B3%B4%EB%A6%AC%EC%9E%A5%EB%A9%B4.png)
+
+### 2. language-filter (말투 변환)
+
+다른 수강생이 만든 **[language-filter](https://github.com/yeom1219-joon/ai-practice/tree/main/week3/q2-my-skill)** 스킬도 써 봤어요. 짜증 섞인 말이나 반말을 넣으면 같은 내용을 사무적 말투, 친절한 말투, 아주 공손한 말투로 한 번에 바꿔 줘요.
+
+- 설치: 스킬 내용을 먼저 읽고(글로 된 설명서 한 장뿐이라 안전) `.claude/skills/language-filter/`에 넣었어요.
+- 써 본 것: "보리 사료 주문한 지 3일 지났는데 아직도 안 왔어요. 내일까지 꼭 보내줘 진짜 답답하네"를 세 가지 말투로 바꿨어요. ([결과 글 보기](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC/%EB%A7%90%ED%88%AC%EB%B3%80%ED%99%98-%EA%B2%B0%EA%B3%BC.md))
+- 한 줄 후기: 짜증은 쏙 빠지고 요청만 공손하게 남아서, 거래처에 문자 보낼 때 바로 쓸 수 있어요!
+
+![다른 수강생 스킬 결과: 말투 변환 3가지](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC/%EB%A7%90%ED%88%AC%EB%B3%80%ED%99%98-%EA%B2%B0%EA%B3%BC.png)
