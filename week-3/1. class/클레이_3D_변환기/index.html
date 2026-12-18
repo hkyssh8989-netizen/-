@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>클레이미 · 내 사진을 클레이 3D로</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Jua', 'Pretendard', 'sans-serif'],
+            sans: ['Pretendard', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- ⚠️ 모든 CDN은 버전 고정. Babel 은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 10% 0%, #ffe4ef 0, transparent 40%),
+        radial-gradient(circle at 95% 20%, #dff3ff 0, transparent 45%),
+        radial-gradient(circle at 50% 100%, #fff1d6 0, transparent 50%),
+        #fbf7f2;
+    }
+
+    /* 점토처럼 볼록한 카드/버튼 그림자 (Tailwind로 표현하기 어려운 다중 inset 그림자) */
+    .clay {
+      box-shadow:
+        10px 12px 28px rgba(150, 120, 110, 0.18),
+        inset -6px -8px 14px rgba(150, 120, 110, 0.10),
+        inset 6px 6px 12px rgba(255, 255, 255, 0.85);
+    }
+    .clay-press {
+      box-shadow:
+        5px 6px 14px rgba(150, 120, 110, 0.22),
+        inset -4px -5px 8px rgba(0, 0, 0, 0.10),
+        inset 4px 4px 8px rgba(255, 255, 255, 0.55);
+      transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .clay-press:not(:disabled):hover { transform: translateY(-2px); }
+    .clay-press:not(:disabled):active {
+      transform: translateY(1px);
+      box-shadow:
+        2px 2px 6px rgba(150, 120, 110, 0.2),
+        inset -2px -2px 6px rgba(0, 0, 0, 0.12),
+        inset 3px 3px 6px rgba(255, 255, 255, 0.4);
+    }
+    .clay-inset {
+      box-shadow:
+        inset 4px 5px 10px rgba(150, 120, 110, 0.18),
+        inset -4px -4px 10px rgba(255, 255, 255, 0.9);
+    }
+
+    /* 생성 중에 꿈틀대는 점토 덩어리 */
+    @keyframes blob {
+      0%, 100% { border-radius: 42% 58% 60% 40% / 45% 45% 55% 55%; transform: rotate(0deg) scale(1); }
+      33% { border-radius: 60% 40% 38% 62% / 55% 60% 40% 45%; transform: rotate(8deg) scale(1.05); }
+      66% { border-radius: 38% 62% 50% 50% / 40% 50% 50% 60%; transform: rotate(-6deg) scale(.96); }
+    }
+    .animate-blob { animation: blob 2.4s ease-in-out infinite; }
+
+    @keyframes pop-in {
+      0% { opacity: 0; transform: scale(.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop { animation: pop-in .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+
+    /* 비교 슬라이더 range 입력 커서 */
+    .compare-range { -webkit-appearance: none; appearance: none; background: transparent; cursor: ew-resize; }
+    .compare-range::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 100%; }
+    .compare-range::-moz-range-thumb { width: 44px; height: 100%; border: 0; background: transparent; }
+
+    .stroke-slider { accent-color: #f472b6; }
+  </style>
+</head>
+<body class="font-sans text-stone-800 min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-gradient-to-b from-pink-400 to-rose-500 text-white',
+        secondary: 'bg-white text-stone-700',
+        danger: 'bg-gradient-to-b from-red-400 to-red-500 text-white',
+        ghost: 'bg-transparent text-stone-600 hover:bg-white/60 !shadow-none',
+      };
+      const sizes = {
+        sm: 'px-3 py-1.5 text-sm rounded-xl',
+        md: 'px-5 py-2.5 text-base rounded-2xl',
+        lg: 'px-7 py-4 text-lg rounded-3xl',
+      };
+      return (
+        <button
+          type="button"
+          onClick={onClick}
+          disabled={disabled}
+          className={`clay-press inline-flex items-center justify-center gap-2 font-semibold focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300 disabled:opacity-50 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function Card({ className = '', children }) {
+      return <section className={`clay bg-white/80 backdrop-blur rounded-[2rem] p-5 sm:p-7 ${className}`}>{children}</section>;
+    }
+
+    function Badge({ color = 'pink', className = '', children }) {
+      const colors = {
+        pink: 'bg-pink-100 text-pink-700',
+        amber: 'bg-amber-100 text-amber-800',
+        sky: 'bg-sky-100 text-sky-700',
+        stone: 'bg-stone-100 text-stone-600',
+      };
+      return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${colors[color]} ${className}`}>{children}</span>;
+    }
+
+    function Slider({ label, value, onChange, min = 0, max = 100, step = 1, hint, disabled = false }) {
+      const id = `slider-${label}`;
+      return (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label htmlFor={id} className="text-sm font-semibold text-stone-700">{label}</label>
+            <span className="text-sm tabular-nums text-pink-600 font-bold">{value}</span>
+          </div>
+          <input
+            id={id}
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            disabled={disabled}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="stroke-slider w-full h-2 cursor-pointer disabled:cursor-not-allowed"
+          />
+          {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+        </div>
+      );
+    }
+
+    function SegmentedControl({ label, options, value, onChange, disabled = false }) {
+      return (
+        <div>
+          <p className="text-sm font-semibold text-stone-700 mb-2">{label}</p>
+          <div role="radiogroup" aria-label={label} className="clay-inset grid grid-flow-col auto-cols-fr gap-1 rounded-2xl bg-stone-100/70 p-1">
+            {options.map((opt) => {
+              const active = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  disabled={disabled}
+                  onClick={() => onChange(opt.value)}
+                  className={`rounded-xl py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 disabled:cursor-not-allowed ${active ? 'bg-white text-pink-600 shadow' : 'text-stone-500 hover:text-stone-700'}`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+    }
+
+    function Modal({ isOpen, onClose, title, size = 'md', children }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-3xl' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="absolute inset-0 bg-stone-900/40 backdrop-blur-sm" onClick={onClose} />
+          <div className={`clay animate-pop relative w-full ${sizes[size]} rounded-[2rem] bg-white p-6 sm:p-8`}>
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <h2 className="font-display text-2xl text-stone-800">{title}</h2>
+              <button type="button" onClick={onClose} aria-label="닫기" className="rounded-full w-9 h-9 grid place-items-center text-stone-500 hover:bg-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-300">✕</button>
+            </div>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧪 데모 생성 엔진 (실제 AI 대신 브라우저에서 클레이 느낌을 흉내 냄)
+    // ========================================
+
+    const ENGINE_SIZE = 512;
+
+    // 스타일마다 엔진 값이 달라요
+    const CLAY_STYLES = [
+      {
+        id: 'pastel',
+        name: '말랑 파스텔',
+        emoji: '🍡',
+        desc: '부드러운 파스텔 톤의 말랑한 점토',
+        swatch: 'from-pink-200 via-rose-100 to-sky-200',
+        engine: { kuwR: 5, bands: 5, sat: 1.05, lift: 0.2, warm: 0.1, bump: 9, shade: 0.9, spec: 0.35, shin: 28, grain: 0.012, ao: 1.6 },
+      },
+      {
+        id: 'stopmotion',
+        name: '스톱모션',
+        emoji: '🎬',
+        desc: '손으로 빚은 듯한 진한 색과 거친 질감',
+        swatch: 'from-orange-300 via-amber-200 to-lime-200',
+        engine: { kuwR: 6, bands: 4, sat: 1.3, lift: 0.0, warm: 0.6, bump: 12, shade: 1.2, spec: 0.18, shin: 16, grain: 0.03, ao: 2.4 },
+      },
+      {
+        id: 'figure',
+        name: '반짝 피규어',
+        emoji: '🧸',
+        desc: '매끈하게 반짝이는 장난감 피규어',
+        swatch: 'from-violet-300 via-fuchsia-200 to-cyan-200',
+        engine: { kuwR: 4, bands: 7, sat: 1.4, lift: 0.05, warm: 0, bump: 8, shade: 1.0, spec: 0.8, shin: 60, grain: 0.004, ao: 1.6 },
+      },
+    ];
+
+    const LIGHT_DIRS = {
+      left: { label: '↖ 왼쪽', x: -0.55, y: -0.55 },
+      top: { label: '↑ 위', x: 0, y: -0.75 },
+      right: { label: '↗ 오른쪽', x: 0.55, y: -0.55 },
+    };
+
+    const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+    const smoothstep = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+    function mulberry32(seed) {
+      return function () {
+        seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('이미지를 읽지 못했어요. JPG나 PNG 사진으로 다시 시도해 주세요.'));
+        img.src = src;
+      });
+    }
+
+    // 가로·세로로 나눠 하는 빠른 박스 블러
+    function boxBlur(ch, w, h, r, passes = 1) {
+      let src = ch;
+      const d = 2 * r + 1;
+      for (let p = 0; p < passes; p++) {
+        const tmp = new Float32Array(w * h);
+        const out = new Float32Array(w * h);
+        for (let y = 0; y < h; y++) {
+          const row = y * w;
+          let sum = 0;
+          for (let x = -r; x <= r; x++) sum += src[row + clamp(x, 0, w - 1)];
+          for (let x = 0; x < w; x++) {
+            tmp[row + x] = sum / d;
+            sum += src[row + Math.min(x + r + 1, w - 1)] - src[row + Math.max(x - r, 0)];
+          }
+        }
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          for (let y = -r; y <= r; y++) sum += tmp[clamp(y, 0, h - 1) * w + x];
+          for (let y = 0; y < h; y++) {
+            out[y * w + x] = sum / d;
+            sum += tmp[Math.min(y + r + 1, h - 1) * w + x] - tmp[Math.max(y - r, 0) * w + x];
+          }
+        }
+        src = out;
+      }
+      return src;
+    }
+
+    // 쿠와하라 필터: 경계는 살리고 면은 뭉개서 '빚은 덩어리'처럼 만든다
+    function kuwahara(R, G, B, w, h, r) {
+      const W = w + 1;
+      const size = W * (h + 1);
+      const iR = new Float64Array(size), iG = new Float64Array(size), iB = new Float64Array(size);
+      const iL = new Float64Array(size), iL2 = new Float64Array(size);
+      for (let y = 0; y < h; y++) {
+        let sr = 0, sg = 0, sb = 0, sl = 0, sl2 = 0;
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          const l = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i];
+          sr += R[i]; sg += G[i]; sb += B[i]; sl += l; sl2 += l * l;
+          const j = (y + 1) * W + (x + 1), k = y * W + (x + 1);
+          iR[j] = iR[k] + sr; iG[j] = iG[k] + sg; iB[j] = iB[k] + sb;
+          iL[j] = iL[k] + sl; iL2[j] = iL2[k] + sl2;
+        }
+      }
+      const rect = (a, x0, y0, x1, y1) => a[(y1 + 1) * W + x1 + 1] - a[y0 * W + x1 + 1] - a[(y1 + 1) * W + x0] + a[y0 * W + x0];
+      const oR = new Float32Array(w * h), oG = new Float32Array(w * h), oB = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let best = Infinity, br = 0, bg = 0, bb = 0;
+          for (let q = 0; q < 4; q++) {
+            const x0 = q & 1 ? x : Math.max(x - r, 0);
+            const x1 = q & 1 ? Math.min(x + r, w - 1) : x;
+            const y0 = q & 2 ? y : Math.max(y - r, 0);
+            const y1 = q & 2 ? Math.min(y + r, h - 1) : y;
+            const n = (x1 - x0 + 1) * (y1 - y0 + 1);
+            const mean = rect(iL, x0, y0, x1, y1) / n;
+            const v = rect(iL2, x0, y0, x1, y1) / n - mean * mean;
+            if (v < best) {
+              best = v;
+              br = rect(iR, x0, y0, x1, y1) / n;
+              bg = rect(iG, x0, y0, x1, y1) / n;
+              bb = rect(iB, x0, y0, x1, y1) / n;
+            }
+          }
+          const i = y * w + x;
+          oR[i] = br; oG[i] = bg; oB[i] = bb;
+        }
+      }
+      return [oR, oG, oB];
+    }
+
+    async function clayify(src, { styleId, strength, light, seed }) {
+      const p = CLAY_STYLES.find((s) => s.id === styleId).engine;
+      const img = await loadImage(src);
+      const S = ENGINE_SIZE, N = S * S;
+
+      // 1) 정사각형으로 가운데 자르기
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = S;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const scale = Math.max(S / img.width, S / img.height);
+      const dw = img.width * scale, dh = img.height * scale;
+      ctx.drawImage(img, (S - dw) / 2, (S - dh) / 2, dw, dh);
+      const imageData = ctx.getImageData(0, 0, S, S);
+      const px = imageData.data;
+
+      let R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N);
+      for (let i = 0; i < N; i++) { R[i] = px[i * 4]; G[i] = px[i * 4 + 1]; B[i] = px[i * 4 + 2]; }
+
+      // 2) 점토 덩어리로 뭉개기
+      const s01 = strength / 100;
+      const r1 = Math.max(2, Math.round(p.kuwR * (0.6 + s01 * 0.8)));
+      [R, G, B] = kuwahara(R, G, B, S, S, r1);
+      [R, G, B] = kuwahara(R, G, B, S, S, Math.max(1, Math.round(r1 / 2)));
+
+      // 3) 색: 채도 올리고, 밝기를 부드러운 단계로 나누고, 파스텔/따뜻함 더하기
+      const L = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        let r = R[i], g = G[i], b = B[i];
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = l + (r - l) * p.sat; g = l + (g - l) * p.sat; b = l + (b - l) * p.sat;
+        const t = clamp(l / 255, 0, 1);
+        const q = Math.floor(t * p.bands);
+        const f = smoothstep(0.3, 0.7, t * p.bands - q);
+        const t2 = Math.min(1, (q + f) / p.bands);
+        const k = l > 1 ? (t2 * 255 + 18) / (l + 18) : 1;
+        r *= k; g *= k; b *= k;
+        r += (255 - r) * p.lift; g += (255 - g) * p.lift; b += (255 - b) * p.lift;
+        r += p.warm * 14; b -= p.warm * 14;
+        R[i] = clamp(r, 0, 255); G[i] = clamp(g, 0, 255); B[i] = clamp(b, 0, 255);
+        L[i] = (0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i]) / 255;
+      }
+
+      // 4) 높이 지도: 밝기로 볼록함을 만들고, 손자국 같은 미세 질감을 섞는다
+      const rand = mulberry32(seed);
+      const noise = new Float32Array(N);
+      for (let i = 0; i < N; i++) noise[i] = rand() - 0.5;
+      const fine = boxBlur(noise, S, S, 2, 1);
+      const Hs = boxBlur(L, S, S, 2, 2);
+      const Hb = boxBlur(L, S, S, 10, 2);
+      const H = new Float32Array(N);
+      for (let i = 0; i < N; i++) H[i] = 0.65 * Hs[i] + 0.35 * Hb[i] + fine[i] * p.grain * 3;
+      const Hao = boxBlur(H, S, S, 8, 1);
+
+      // 5) 조명: 법선 → 확산광 + 하이라이트 + 틈새 그림자 + 비네팅
+      const ld = LIGHT_DIRS[light];
+      const lLen = Math.hypot(ld.x, ld.y, 0.8);
+      const lx = ld.x / lLen, ly = ld.y / lLen, lz = 0.8 / lLen;
+      const hLen = Math.hypot(lx, ly, lz + 1);
+      const hx = lx / hLen, hy = ly / hLen, hz = (lz + 1) / hLen;
+      const bump = p.bump * (0.4 + s01 * 1.2);
+      const flatSpec = Math.pow(hz, p.shin);
+
+      for (let y = 0; y < S; y++) {
+        for (let x = 0; x < S; x++) {
+          const i = y * S + x;
+          const dx = H[y * S + Math.min(x + 1, S - 1)] - H[y * S + Math.max(x - 1, 0)];
+          const dy = H[Math.min(y + 1, S - 1) * S + x] - H[Math.max(y - 1, 0) * S + x];
+          let nx = -dx * bump, ny = -dy * bump, nz = 1;
+          const nl = Math.hypot(nx, ny, nz);
+          nx /= nl; ny /= nl; nz /= nl;
+
+          const diff = nx * lx + ny * ly + nz * lz;
+          const shade = 1 + (diff - lz) * p.shade;
+          const nh = Math.max(0, nx * hx + ny * hy + nz * hz);
+          const spec = Math.max(0, Math.pow(nh, p.shin) - flatSpec) * p.spec * 255;
+          const ao = clamp(H[i] - Hao[i], -0.12, 0.08) * p.ao;
+          const ux = x / S - 0.5, uy = y / S - 0.5;
+          const vig = 1 - 0.45 * (ux * ux + uy * uy);
+          const m = shade * (1 + ao) * vig;
+
+          px[i * 4] = clamp(R[i] * m + spec, 0, 255);
+          px[i * 4 + 1] = clamp(G[i] * m + spec, 0, 255);
+          px[i * 4 + 2] = clamp(B[i] * m + spec * 0.95, 0, 255);
+          px[i * 4 + 3] = 255;
+        }
+      }
+      ctx.putImageData(imageData, 0, 0);
+      return canvas.toDataURL('image/png');
+    }
+
+    // 🔌 나중에 진짜 AI로 바꿀 때는 이 함수 하나만 교체하면 돼요.
+    //    예) const res = await fetch('/api/clay', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    //                                              body: JSON.stringify({ image: imageSrc, ...options }) });
+    //        return (await res.json()).imageUrl;
+    async function generateClayImage(imageSrc, options) {
+      return clayify(imageSrc, options);
+    }
+
+    // 데모용 샘플 사진 (직접 그린 SVG 인물)
+    const SAMPLE_PHOTO = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd3f0"/><stop offset="1" stop-color="#f6d7e6"/></linearGradient>
+    <radialGradient id="sk" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#ffe2cc"/><stop offset="1" stop-color="#e4a07a"/></radialGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb26b"/><stop offset="1" stop-color="#e8743f"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="424" cy="92" r="42" fill="#fff6c8"/>
+  <ellipse cx="96" cy="120" rx="60" ry="22" fill="#ffffff" opacity=".8"/>
+  <path d="M86 512c12-112 82-162 170-162s158 50 170 162z" fill="url(#sh)"/>
+  <rect x="224" y="296" width="64" height="74" rx="26" fill="#df9a74"/>
+  <path d="M138 258c-12-116 50-178 118-178s132 62 118 178c-8 40-30 74-30 74H168s-22-34-30-74z" fill="#3b2a26"/>
+  <ellipse cx="256" cy="244" rx="102" ry="114" fill="url(#sk)"/>
+  <path d="M150 226c8-84 60-124 112-124 62 0 106 42 106 114-42-10-82-42-98-78-22 42-70 74-120 88z" fill="#3b2a26"/>
+  <ellipse cx="214" cy="254" rx="12" ry="15" fill="#2b1d1a"/>
+  <ellipse cx="298" cy="254" rx="12" ry="15" fill="#2b1d1a"/>
+  <circle cx="218" cy="248" r="4.5" fill="#fff"/>
+  <circle cx="302" cy="248" r="4.5" fill="#fff"/>
+  <ellipse cx="192" cy="292" rx="20" ry="11" fill="#f48f8f" opacity=".55"/>
+  <ellipse cx="320" cy="292" rx="20" ry="11" fill="#f48f8f" opacity=".55"/>
+  <path d="M230 304q26 24 52 0" stroke="#a6473f" stroke-width="7" fill="none" stroke-linecap="round"/>
+</svg>`);
+
+    const GEN_STAGES = [
+      { until: 25, label: '사진 속 얼굴과 형태를 살펴보는 중' },
+      { until: 60, label: '점토를 조물조물 빚는 중' },
+      { until: 88, label: '조명을 비추고 오븐에 굽는 중' },
+      { until: 101, label: '반짝반짝 광택 내는 중' },
+    ];
+    const GEN_DURATION = 3200;
+    const MAX_FILE_MB = 15;
+    const MAX_HISTORY = 8;
+
+    // ========================================
+    // 🧩 Common / Layout Components
+    // ========================================
+
+    function Header({ onOpenGuide }) {
+      return (
+        <header className="mx-auto max-w-6xl px-4 sm:px-6 pt-6 sm:pt-10 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="clay w-12 h-12 rounded-2xl bg-gradient-to-br from-pink-300 to-amber-200 grid place-items-center text-2xl" aria-hidden="true">🧸</div>
+            <div>
+              <p className="font-display text-2xl leading-none text-stone-800">클레이미</p>
+              <p className="text-xs text-stone-500 mt-1">내 사진을 말랑한 클레이 3D로</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge color="amber">🧪 데모 모드</Badge>
+            <Button variant="ghost" size="sm" onClick={onOpenGuide} aria-label="데모 모드 안내 열기">ⓘ 안내</Button>
+          </div>
+        </header>
+      );
+    }
+
+    function Footer() {
+      return (
+        <footer className="mx-auto max-w-6xl px-4 sm:px-6 py-10 text-center text-xs text-stone-400">
+          사진은 내 브라우저 안에서만 처리되고 어디에도 올라가지 않아요 · 클레이미 데모
+        </footer>
+      );
+    }
+
+    // ========================================
+    // 🧩 Studio Components
+    // ========================================
+
+    function StepTitle({ step, children }) {
+      return (
+        <h2 className="flex items-center gap-2 font-display text-xl text-stone-800 mb-4">
+          <span className="w-7 h-7 rounded-full bg-pink-400 text-white text-sm grid place-items-center font-sans font-bold">{step}</span>
+          {children}
+        </h2>
+      );
+    }
+
+    function UploadZone({ photo, onFile, onSample, onClear, error, disabled }) {
+      const inputRef = useRef(null);
+      const [dragging, setDragging] = useState(false);
+
+      const handleDrop = (e) => {
+        e.preventDefault();
+        setDragging(false);
+        if (disabled) return;
+        const file = e.dataTransfer.files?.[0];
+        if (file) onFile(file);
+      };
+
+      if (photo) {
+        return (
+          <div className="animate-pop">
+            <div className="relative clay-inset rounded-3xl overflow-hidden bg-stone-100 aspect-square max-h-72 mx-auto">
+              <img src={photo.src} alt="올린 사진 미리보기" className="w-full h-full object-cover" />
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <p className="text-sm text-stone-500 truncate" title={photo.name}>📷 {photo.name}</p>
+              <div className="flex gap-2 shrink-0">
+                <Button variant="secondary" size="sm" disabled={disabled} onClick={() => inputRef.current?.click()}>사진 바꾸기</Button>
+                <Button variant="ghost" size="sm" disabled={disabled} onClick={onClear}>지우기</Button>
+              </div>
+            </div>
+            <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
+            {error && <p role="alert" className="mt-2 text-sm text-red-500">{error}</p>}
+          </div>
+        );
+      }
+
+      return (
+        <div>
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label="사진 올리기. 클릭하거나 사진을 끌어다 놓으세요"
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), inputRef.current?.click())}
+            onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={handleDrop}
+            className={`clay-inset cursor-pointer rounded-3xl border-2 border-dashed px-6 py-10 sm:py-14 text-center transition focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300 ${dragging ? 'border-pink-400 bg-pink-50' : 'border-stone-300 bg-stone-50/60 hover:border-pink-300'}`}
+          >
+            <div className="text-5xl mb-3" aria-hidden="true">📸</div>
+            <p className="font-semibold text-stone-700">사진을 끌어다 놓거나 눌러서 고르세요</p>
+            <p className="text-sm text-stone-500 mt-1">JPG · PNG · WEBP, {MAX_FILE_MB}MB 이하 · 붙여넣기(Ctrl+V)도 돼요</p>
+            <p className="text-xs text-stone-400 mt-3">얼굴이 가운데에 크게 나온 사진일수록 결과가 좋아요</p>
+          </div>
+          <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
+          {error && <p role="alert" className="mt-2 text-sm text-red-500">{error}</p>}
+          <div className="mt-3 text-center">
+            <button type="button" onClick={onSample} className="text-sm font-semibold text-pink-600 underline decoration-dotted underline-offset-4 hover:text-pink-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-300 rounded">
+              사진이 없다면? 샘플 사진으로 해보기 →
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function StylePicker({ value, onChange, disabled }) {
+      return (
+        <div role="radiogroup" aria-label="클레이 스타일" className="grid grid-cols-3 gap-2 sm:gap-3">
+          {CLAY_STYLES.map((s) => {
+            const active = s.id === value;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={disabled}
+                aria-label={`${s.name}: ${s.desc}`}
+                onClick={() => onChange(s.id)}
+                className={`clay-press rounded-3xl p-3 sm:p-4 text-left bg-white focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300 disabled:cursor-not-allowed ${active ? 'ring-4 ring-pink-300' : ''}`}
+              >
+                <div className={`h-14 sm:h-16 rounded-2xl bg-gradient-to-br ${s.swatch} grid place-items-center text-3xl mb-2`} aria-hidden="true">{s.emoji}</div>
+                <p className="font-display text-base sm:text-lg text-stone-800 leading-tight">{s.name}</p>
+                <p className="hidden sm:block text-xs text-stone-500 mt-1 leading-snug">{s.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    function CompareSlider({ before, after }) {
+      const [pos, setPos] = useState(50);
+      return (
+        <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-stone-100 select-none">
+          <img src={after} alt="클레이 3D로 바뀐 결과" className="absolute inset-0 w-full h-full object-cover" draggable="false" />
+          <img
+            src={before}
+            alt="원본 사진"
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}
+            draggable="false"
+          />
+          <div className="absolute inset-y-0 w-1 bg-white shadow-[0_0_12px_rgba(0,0,0,.25)] pointer-events-none" style={{ left: `calc(${pos}% - 2px)` }}>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white clay grid place-items-center text-stone-500 text-sm font-bold">↔</div>
+          </div>
+          <span className="absolute top-3 left-3 rounded-full bg-black/45 text-white text-xs px-2.5 py-1 pointer-events-none">원본</span>
+          <span className="absolute top-3 right-3 rounded-full bg-pink-500/85 text-white text-xs px-2.5 py-1 pointer-events-none">클레이</span>
+          <input
+            type="range"
+            min="0"
+            max="100"
+            value={pos}
+            onChange={(e) => setPos(Number(e.target.value))}
+            aria-label="원본과 결과 비교 위치"
+            className="compare-range absolute inset-0 w-full h-full"
+          />
+        </div>
+      );
+    }
+
+    function GeneratingView({ progress, onCancel }) {
+      const stage = GEN_STAGES.find((s) => progress < s.until) || GEN_STAGES[GEN_STAGES.length - 1];
+      return (
+        <div className="aspect-square w-full rounded-3xl clay-inset bg-gradient-to-br from-pink-50 via-amber-50 to-sky-50 flex flex-col items-center justify-center px-6 text-center" aria-live="polite">
+          <div className="animate-blob w-28 h-28 bg-gradient-to-br from-pink-300 via-rose-300 to-amber-200 clay mb-8" aria-hidden="true" />
+          <p className="font-display text-xl text-stone-700">{stage.label}…</p>
+          <div className="mt-5 w-full max-w-xs h-3 rounded-full bg-white clay-inset overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={progress}>
+            <div className="h-full rounded-full bg-gradient-to-r from-pink-400 to-amber-300 transition-all duration-150" style={{ width: `${progress}%` }} />
+          </div>
+          <p className="mt-2 text-sm tabular-nums text-stone-500">{progress}%</p>
+          <Button variant="ghost" size="sm" className="mt-4" onClick={onCancel}>취소</Button>
+        </div>
+      );
+    }
+
+    function EmptyResult({ hasPhoto }) {
+      return (
+        <div className="aspect-square w-full rounded-3xl clay-inset bg-stone-50/70 flex flex-col items-center justify-center px-8 text-center">
+          <div className="text-6xl mb-4" aria-hidden="true">{hasPhoto ? '✨' : '🫧'}</div>
+          <p className="font-display text-xl text-stone-700">{hasPhoto ? '준비 완료! 이제 빚어 볼까요?' : '아직 만든 클레이가 없어요'}</p>
+          <p className="text-sm text-stone-500 mt-2">{hasPhoto ? '왼쪽에서 스타일을 고르고 「클레이로 빚기」를 눌러 주세요.' : '사진을 올리면 여기에 결과가 나타나요.'}</p>
+        </div>
+      );
+    }
+
+    function ResultActions({ item, onRegenerate, disabled }) {
+      const styleName = CLAY_STYLES.find((s) => s.id === item.styleId)?.name;
+      return (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5">
+            <Badge color="pink">{styleName}</Badge>
+            <Badge color="sky">조명 {LIGHT_DIRS[item.light].label}</Badge>
+            <Badge color="stone">강도 {item.strength}</Badge>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" onClick={onRegenerate} disabled={disabled}>🔁 다시 빚기</Button>
+            <a
+              href={item.result}
+              download={`clay-${item.id}.png`}
+              className="clay-press inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-sm font-semibold bg-gradient-to-b from-pink-400 to-rose-500 text-white focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300"
+            >
+              ⬇ 저장하기
+            </a>
+          </div>
+        </div>
+      );
+    }
+
+    function HistoryStrip({ items, activeId, onSelect, onClearAll }) {
+      return (
+        <Card className="mt-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-display text-xl text-stone-800">내가 빚은 클레이 <span className="text-stone-400 text-base">{items.length}</span></h2>
+            {items.length > 0 && <Button variant="ghost" size="sm" onClick={onClearAll}>모두 지우기</Button>}
+          </div>
+          {items.length === 0 ? (
+            <p className="text-sm text-stone-500 py-6 text-center">만든 결과가 여기에 모여요. (새로고침하면 사라져요)</p>
+          ) : (
+            <ul className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 gap-3">
+              {items.map((it) => (
+                <li key={it.id}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(it)}
+                    aria-label={`${new Date(it.id).toLocaleTimeString('ko-KR')}에 만든 결과 보기`}
+                    className={`clay-press block w-full aspect-square rounded-2xl overflow-hidden focus:outline-none focus-visible:ring-4 focus-visible:ring-pink-300 ${it.id === activeId ? 'ring-4 ring-pink-400' : ''}`}
+                  >
+                    <img src={it.result} alt="" className="w-full h-full object-cover" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      );
+    }
+
+    function GuideContent() {
+      return (
+        <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
+          <p>지금은 <b className="text-stone-800">데모 모드</b>예요. 진짜 AI 대신, 브라우저 안에서 사진을 점토처럼 뭉개고 빛을 비춰 <b className="text-stone-800">클레이 느낌을 흉내</b> 내요.</p>
+          <ul className="list-disc pl-5 space-y-1">
+            <li>사진은 서버로 보내지 않고 내 컴퓨터 안에서만 처리돼요.</li>
+            <li>스타일·강도·조명 방향을 바꿔 가며 「다시 빚기」로 비교해 보세요.</li>
+            <li>가운데 손잡이를 좌우로 밀면 원본과 결과를 비교할 수 있어요.</li>
+          </ul>
+          <p className="rounded-2xl bg-amber-50 p-3 text-amber-800">나중에 진짜 이미지 생성 AI를 연결하면, 같은 화면 그대로 실제 3D 클레이 캐릭터가 만들어져요.</p>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+
+    function StudioPage() {
+      const [photo, setPhoto] = useState(null); // { src, name }
+      const [uploadError, setUploadError] = useState('');
+      const [styleId, setStyleId] = useState('pastel');
+      const [strength, setStrength] = useState(60);
+      const [light, setLight] = useState('left');
+
+      const [status, setStatus] = useState('idle'); // idle | generating | done | error
+      const [progress, setProgress] = useState(0);
+      const [genError, setGenError] = useState('');
+      const [current, setCurrent] = useState(null); // 지금 보여주는 결과
+      const [history, setHistory] = useState([]);
+      const runRef = useRef(0);
+
+      const generating = status === 'generating';
+
+      useEffect(() => () => { runRef.current++; }, []);
+
+      const handleFile = useCallback(async (file) => {
+        setUploadError('');
+        if (!file.type.startsWith('image/')) {
+          setUploadError('이미지 파일만 올릴 수 있어요.');
+          return;
+        }
+        if (file.size > MAX_FILE_MB * 1024 * 1024) {
+          setUploadError(`사진이 너무 커요. ${MAX_FILE_MB}MB 이하로 올려 주세요.`);
+          return;
+        }
+        try {
+          const src = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('파일을 읽지 못했어요.'));
+            reader.readAsDataURL(file);
+          });
+          await loadImage(src); // 브라우저가 열 수 있는 사진인지 확인 (HEIC 등 걸러냄)
+          setPhoto({ src, name: file.name || '붙여넣은 사진' });
+          setCurrent(null);
+          setStatus('idle');
+        } catch (e) {
+          setUploadError(e.message);
+        }
+      }, []);
+
+      // Ctrl+V 붙여넣기 지원
+      useEffect(() => {
+        const onPaste = (e) => {
+          if (generating) return;
+          const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+          if (file) handleFile(file);
+        };
+        window.addEventListener('paste', onPaste);
+        return () => window.removeEventListener('paste', onPaste);
+      }, [handleFile, generating]);
+
+      const pickSample = () => {
+        setUploadError('');
+        setPhoto({ src: SAMPLE_PHOTO, name: '샘플 인물 사진' });
+        setCurrent(null);
+        setStatus('idle');
+      };
+
+      const clearPhoto = () => {
+        setPhoto(null);
+        setCurrent(null);
+        setStatus('idle');
+        setUploadError('');
+      };
+
+      const generate = async () => {
+        if (!photo) return;
+        const runId = ++runRef.current;
+        setStatus('generating');
+        setGenError('');
+        setProgress(0);
+        const start = performance.now();
+        const tick = setInterval(() => {
+          setProgress(Math.round(Math.min(0.96, (performance.now() - start) / GEN_DURATION) * 100));
+        }, 80);
+        try {
+          await wait(450); // 진행 화면이 먼저 그려지도록
+          const options = { styleId, strength, light, seed: Date.now() };
+          const result = await generateClayImage(photo.src, options);
+          const left = GEN_DURATION - (performance.now() - start);
+          if (left > 0) await wait(left);
+          if (runRef.current !== runId) return;
+          const item = { id: Date.now(), original: photo.src, result, styleId, strength, light };
+          setProgress(100);
+          setCurrent(item);
+          setHistory((h) => [item, ...h].slice(0, MAX_HISTORY));
+          setStatus('done');
+        } catch (e) {
+          if (runRef.current !== runId) return;
+          setGenError(e.message || '알 수 없는 문제가 생겼어요.');
+          setStatus('error');
+        } finally {
+          clearInterval(tick);
+        }
+      };
+
+      const cancel = () => {
+        runRef.current++;
+        setStatus(current ? 'done' : 'idle');
+      };
+
+      const selectHistory = (item) => {
+        if (generating) return;
+        setCurrent(item);
+        setStatus('done');
+      };
+
+      return (
+        <main className="mx-auto max-w-6xl px-4 sm:px-6">
+          <div className="text-center my-8 sm:my-12">
+            <h1 className="font-display text-4xl sm:text-5xl text-stone-800 leading-tight">
+              내 사진이 <span className="text-pink-500">말랑말랑</span> 클레이로!
+            </h1>
+            <p className="mt-3 text-stone-500">사진 한 장만 올리면 손으로 빚은 듯한 3D 점토 캐릭터로 바꿔 드려요.</p>
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-2 items-start">
+            {/* 왼쪽: 입력 */}
+            <Card>
+              <StepTitle step="1">사진 올리기</StepTitle>
+              <UploadZone photo={photo} onFile={handleFile} onSample={pickSample} onClear={clearPhoto} error={uploadError} disabled={generating} />
+
+              <div className="my-7 h-px bg-stone-200/70" />
+
+              <StepTitle step="2">스타일 고르기</StepTitle>
+              <StylePicker value={styleId} onChange={setStyleId} disabled={generating} />
+
+              <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                <Slider label="클레이 강도" value={strength} onChange={setStrength} disabled={generating} hint="높을수록 더 뭉툭하고 볼록해요" />
+                <SegmentedControl
+                  label="조명 방향"
+                  value={light}
+                  onChange={setLight}
+                  disabled={generating}
+                  options={Object.entries(LIGHT_DIRS).map(([value, d]) => ({ value, label: d.label }))}
+                />
+              </div>
+
+              <Button size="lg" className="mt-7 w-full" onClick={generate} disabled={!photo || generating}>
+                {generating ? '빚는 중…' : '🪄 클레이로 빚기'}
+              </Button>
+              {!photo && <p className="mt-2 text-center text-xs text-stone-400">먼저 사진을 올려 주세요</p>}
+            </Card>
+
+            {/* 오른쪽: 결과 */}
+            <Card className="lg:sticky lg:top-6">
+              <StepTitle step="3">결과 보기</StepTitle>
+              {generating && <GeneratingView progress={progress} onCancel={cancel} />}
+              {!generating && status === 'error' && (
+                <div className="aspect-square w-full rounded-3xl clay-inset bg-red-50 flex flex-col items-center justify-center px-8 text-center" role="alert">
+                  <div className="text-5xl mb-3" aria-hidden="true">🥲</div>
+                  <p className="font-display text-xl text-stone-700">점토가 부서졌어요</p>
+                  <p className="text-sm text-stone-500 mt-2">{genError}</p>
+                  <Button className="mt-5" onClick={generate}>다시 시도하기</Button>
+                </div>
+              )}
+              {!generating && status === 'done' && current && (
+                <div className="animate-pop">
+                  <CompareSlider key={current.id} before={current.original} after={current.result} />
+                  <ResultActions item={current} onRegenerate={generate} disabled={!photo} />
+                </div>
+              )}
+              {!generating && status === 'idle' && <EmptyResult hasPhoto={!!photo} />}
+            </Card>
+          </div>
+
+          <HistoryStrip items={history} activeId={current?.id} onSelect={selectHistory} onClearAll={() => setHistory([])} />
+        </main>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+
+    function App() {
+      const [guideOpen, setGuideOpen] = useState(false);
+      const closeGuide = useCallback(() => setGuideOpen(false), []);
+      return (
+        <>
+          <Header onOpenGuide={() => setGuideOpen(true)} />
+          <StudioPage />
+          <Footer />
+          <Modal isOpen={guideOpen} onClose={closeGuide} title="🧪 데모 모드 안내">
+            <GuideContent />
+            <Button className="mt-6 w-full" onClick={closeGuide}>알겠어요</Button>
+          </Modal>
+        </>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
