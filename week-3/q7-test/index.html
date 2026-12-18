@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>막장드라마 속 나의 배역은?</title>
   <link rel="icon" href="images/char-C.jpg">
+  <meta name="description" content="출생의 비밀, 김치 싸대기, 그리고 복수… 당신이 막장드라마에 나온다면 어떤 역할일까?">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="🎬 막장드라마 속 나의 배역은?">
+  <meta property="og:description" content="질문 8개로 알아보는 나의 막장드라마 배역! 친구 결과도 확인해 보세요.">
+  <meta property="og:image" content="https://hkyssh8989-netizen.github.io/-/week-3/q7-test/images/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
@@ -205,6 +212,24 @@
       return { winner, score };
     }
 
+    // 결과를 링크에 담는다: ?r=배역&s=A·B·C·D 점수 (예: ?r=B&s=1322)
+    function resultUrl({ winner, score }) {
+      const s = ROLE_KEYS.map((k) => score[k]).join('');
+      return `${location.origin}${location.pathname}?r=${winner}&s=${s}`;
+    }
+
+    // 링크로 들어왔으면 친구의 결과를 읽는다. 잘못된 값이면 null
+    function readSharedResult() {
+      const q = new URLSearchParams(location.search);
+      const winner = q.get('r');
+      if (!ROLE_KEYS.includes(winner)) return null;
+      const digits = (q.get('s') || '').split('').map(Number);
+      const valid = digits.length === 4 && digits.every((n) => n >= 0 && n <= 8)
+        && digits.reduce((a, b) => a + b, 0) === QUESTIONS.length;
+      const score = valid ? Object.fromEntries(ROLE_KEYS.map((k, i) => [k, digits[i]])) : null;
+      return { winner, score };
+    }
+
     // 클립보드 복사 (navigator.clipboard가 막히면 예전 방식으로 한 번 더 시도)
     async function copyText(text) {
       try {
@@ -286,6 +311,26 @@
         >
           {message}
         </div>
+      );
+    }
+
+    function Modal({ isOpen, onClose, title, children }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      // 애니메이션 중인 부모 안에서는 fixed 위치가 어긋나므로 body에 바로 붙인다
+      return ReactDOM.createPortal(
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" onClick={onClose}>
+          <div role="dialog" aria-modal="true" aria-label={title} className="anim-fade w-full max-w-[420px] rounded-2xl border border-gold/30 bg-panel p-5" onClick={(e) => e.stopPropagation()}>
+            <h3 className="mb-3 font-title text-lg text-gold">{title}</h3>
+            {children}
+          </div>
+        </div>,
+        document.body
       );
     }
 
@@ -418,12 +463,14 @@
       );
     }
 
-    function ResultPage({ result, onRetry, onToast }) {
+    function ResultPage({ result, shared = false, onRetry, onToast }) {
       const { winner, score } = result;
       const r = ROLES[winner];
       const best = ROLES[r.best];
       const worst = ROLES[r.worst];
       const [barsOn, setBarsOn] = useState(false);
+      const [manualText, setManualText] = useState('');
+      const manualRef = useRef(null);
 
       useEffect(() => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -433,7 +480,7 @@
 
       // 「공유하기」: 결과 내용과 테스트 주소를 클립보드에 복사한다
       const share = async () => {
-        const url = location.href.split('#')[0];
+        const url = resultUrl(result);
         const text = [
           `🎬 막장드라마 속 나의 배역은?`,
           ``,
@@ -442,14 +489,25 @@
           `💬 명대사: "${r.line}"`,
           `🤝 환상의 케미: ${best.role}`,
           ``,
-          `너는 어떤 배역일까? 👉 ${url}`,
+          `👉 내 결과 보기 & 나도 테스트하기`,
+          url,
         ].join('\n');
         const ok = await copyText(text);
-        onToast(ok ? '결과를 복사했어요! 친구에게 붙여넣어 보내세요' : '복사가 안 됐어요. 화면을 캡처해서 보내 주세요');
+        if (ok) onToast('결과 링크를 복사했어요! 친구에게 붙여넣어 보내세요');
+        else setManualText(text); // 카카오톡 안 브라우저처럼 복사가 막히면 직접 복사하게 보여 준다
       };
+
+      useEffect(() => {
+        if (manualText && manualRef.current) manualRef.current.select();
+      }, [manualText]);
 
       return (
         <div className="anim-fade" style={{ '--accent': r.color }}>
+          {shared && (
+            <div className="mb-4 rounded-2xl border border-gold/40 bg-gold/10 px-4 py-3 text-center text-[15px]">
+              👀 <b className="text-gold">친구가 받은 배역</b>이에요! 나는 어떤 배역일까?
+            </div>
+          )}
           {/* 결과 포스터 */}
           <article className="poster-glow relative overflow-hidden rounded-2xl border pb-8 text-center shadow-[0_30px_80px_rgba(0,0,0,.65)]" style={{ borderColor: r.color }}>
             <div className="relative aspect-[4/5] bg-[#0e0506]">
@@ -471,7 +529,7 @@
                 className="anim-pop mx-auto mb-3 mt-6 block h-[150px] w-[150px] rounded-[34px] border-[3px] object-cover shadow-2xl"
                 style={{ borderColor: r.color, boxShadow: `0 12px 30px rgba(0,0,0,.5), 0 0 0 6px ${r.color}2e` }}
               />
-              <p className="text-xs tracking-[.15em] text-muted">나의 배역</p>
+              <p className="text-xs tracking-[.15em] text-muted">{shared ? '친구의 배역' : '나의 배역'}</p>
               <p className="mt-1 font-title text-[30px]" style={{ color: r.color }}>{r.role}</p>
               <p className="mx-auto mt-5 max-w-xs break-keep font-serif text-[19px] leading-relaxed">
                 <span style={{ color: r.color }}>“ </span>{r.line}<span style={{ color: r.color }}> ”</span>
@@ -506,9 +564,9 @@
             </div>
           </Card>
 
-          {/* 점수 */}
-          <Card className="mt-4">
-            <h3 className="mb-3 font-title text-lg text-gold">📊 나의 배역 점수</h3>
+          {/* 점수 (링크에 점수가 없으면 숨긴다) */}
+          {score && <Card className="mt-4">
+            <h3 className="mb-3 font-title text-lg text-gold">📊 {shared ? '친구의' : '나의'} 배역 점수</h3>
             {ROLE_KEYS.map((k) => (
               <div key={k} className="mb-2 grid grid-cols-[110px_1fr_24px] items-center gap-2 text-sm">
                 <span className="flex items-center gap-1.5"><CharAvatar k={k} size="xs" />{ROLES[k].short}</span>
@@ -518,10 +576,22 @@
                 <span className="text-right text-muted">{score[k]}</span>
               </div>
             ))}
-          </Card>
+          </Card>}
 
-          <Button className="mt-6" onClick={share}>📋 공유하기 (결과 복사)</Button>
-          <Button variant="ghost" className="mt-3 !text-lg" onClick={onRetry}>🔁 다시 오디션 보기</Button>
+          {shared ? (
+            <Button className="mt-6" onClick={onRetry}>🎬 나도 테스트하기</Button>
+          ) : (
+            <>
+              <Button className="mt-6" onClick={share}>📋 공유하기 (결과 복사)</Button>
+              <Button variant="ghost" className="mt-3 !text-lg" onClick={onRetry}>🔁 다시 오디션 보기</Button>
+            </>
+          )}
+
+          <Modal isOpen={!!manualText} onClose={() => setManualText('')} title="📋 직접 복사해 주세요">
+            <p className="mb-3 text-sm leading-relaxed text-muted">이 브라우저는 자동 복사를 막고 있어요. 아래 글을 길게 눌러 <b className="text-ink">전체 선택 → 복사</b>해서 친구에게 보내 주세요.</p>
+            <textarea ref={manualRef} readOnly value={manualText} rows={9} className="w-full resize-none rounded-xl border border-white/10 bg-night p-3 text-sm leading-relaxed text-ink focus:outline-none focus:ring-2 focus:ring-gold" />
+            <Button variant="ghost" size="md" className="mt-3 w-full" onClick={() => setManualText('')}>닫기</Button>
+          </Modal>
         </div>
       );
     }
@@ -530,8 +600,10 @@
     // 🚀 App Component
     // ========================================
     function App() {
-      const [screen, setScreen] = useState('start'); // start → quiz → wait → result
-      const [result, setResult] = useState(null);
+      const sharedAtLoad = useMemo(readSharedResult, []);
+      const [screen, setScreen] = useState(sharedAtLoad ? 'result' : 'start'); // start → quiz → wait → result
+      const [result, setResult] = useState(sharedAtLoad);
+      const [shared, setShared] = useState(!!sharedAtLoad);
       const [toast, setToast] = useState('');
       const [round, setRound] = useState(0);
       const toastTimer = useRef(null);
@@ -551,6 +623,11 @@
       }, [screen]);
 
       const start = () => {
+        if (shared) {
+          // 친구 결과를 보다가 테스트를 시작하면 주소에서 결과를 지운다
+          history.replaceState(null, '', location.pathname);
+          setShared(false);
+        }
         setResult(null);
         setRound((n) => n + 1);
         setScreen('quiz');
@@ -573,7 +650,7 @@
           {screen === 'start' && <StartPage onStart={start} />}
           {screen === 'quiz' && <QuizPage key={round} onFinish={finish} />}
           {screen === 'wait' && <WaitingPage />}
-          {screen === 'result' && result && <ResultPage result={result} onRetry={start} onToast={showToast} />}
+          {screen === 'result' && result && <ResultPage key={shared ? 'shared' : round} result={result} shared={shared} onRetry={start} onToast={showToast} />}
           <Toast message={toast} />
         </main>
       );
