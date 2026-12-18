@@ -1,599 +1,588 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>막장드라마 속 나의 배역은?</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --bg: #120708;
-    --ink: #f6ece0;
-    --muted: #b9a596;
-    --gold: #e8b65a;
-    --red: #c2182b;
-    --card: #1e0d0f;
-    --line: rgba(232, 182, 90, .28);
-    --accent: var(--gold);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body {
-    background:
-      radial-gradient(ellipse at 50% -10%, rgba(194, 24, 43, .45), transparent 60%),
-      radial-gradient(ellipse at 50% 120%, rgba(232, 182, 90, .14), transparent 55%),
-      var(--bg);
-    color: var(--ink);
-    font-family: 'Gowun Dodum', sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    min-height: 100vh;
-    padding: 24px 16px 48px;
-    overflow-x: hidden;
-  }
-  /* 필름 결 */
-  body::before {
-    content: '';
-    position: fixed; inset: 0;
-    pointer-events: none;
-    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
-    z-index: 0;
-  }
-  .stage {
-    position: relative; z-index: 1;
-    width: 100%; max-width: 460px;
-  }
-  .screen { display: none; animation: fadeUp .5s ease both; }
-  .screen.on { display: block; }
-  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>막장드라마 속 나의 배역은?</title>
+  <link rel="icon" href="images/char-C.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: '#120708',
+            panel: '#1e0d0f',
+            ink: '#f6ece0',
+            muted: '#b9a596',
+            gold: '#e8b65a',
+            blood: '#c2182b',
+          },
+          fontFamily: {
+            title: ['"Black Han Sans"', 'sans-serif'],
+            serif: ['"Gowun Batang"', 'serif'],
+            body: ['"Gowun Dodum"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- ⚠️ 모든 CDN은 버전을 고정한다. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* Tailwind로 만들기 어려운 배경·애니메이션만 여기에 둔다 */
+    body {
+      background:
+        radial-gradient(ellipse at 50% -10%, rgba(194, 24, 43, .45), transparent 60%),
+        radial-gradient(ellipse at 50% 120%, rgba(232, 182, 90, .14), transparent 55%),
+        #120708;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+    }
+    .title-glow { text-shadow: 0 0 24px rgba(194,24,43,.7), 3px 3px 0 #c2182b; }
+    .accent-shadow { text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 70%, #000); }
 
-  .tag {
-    display: inline-block;
-    font-size: 12px; letter-spacing: .2em;
-    color: var(--gold);
-    border: 1px solid var(--line);
-    padding: 5px 12px; border-radius: 999px;
-  }
-  .title-font { font-family: 'Black Han Sans', sans-serif; font-weight: 400; }
-  .serif { font-family: 'Gowun Batang', serif; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
+    @keyframes slap { 30% { transform: scale(1.04) rotate(-1deg); } 60% { transform: scale(.98) rotate(1deg); } }
+    @keyframes boom { 0% { opacity: 0; transform: scale(2.4); } 35% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.9); } }
+    @keyframes blink { 50% { opacity: .15; } }
+    @keyframes reveal { from { opacity: 0; transform: scale(1.08); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+    @keyframes pop { from { transform: scale(0) rotate(-20deg); } to { transform: none; } }
 
-  /* ---------- 시작 화면 ---------- */
-  .poster {
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 40px 26px 30px;
-    text-align: center;
-    background: linear-gradient(180deg, rgba(30,13,15,.9), rgba(18,7,8,.95));
-    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 6px rgba(232,182,90,.06);
-  }
-  .cast {
-    display: flex; justify-content: center; gap: 10px;
-    margin: 26px 0 18px;
-  }
-  .cast span { animation: bob 2.4s ease-in-out infinite; display: inline-block; }
-  .cast img {
-    width: min(76px, 16vw); height: min(76px, 16vw); border-radius: 22px; display: block;
-    border: 2px solid rgba(232,182,90,.55);
-    box-shadow: 0 8px 18px rgba(0,0,0,.45);
-  }
-  .cast span:nth-child(2) { animation-delay: .3s; }
-  .cast span:nth-child(3) { animation-delay: .6s; }
-  .cast span:nth-child(4) { animation-delay: .9s; }
-  @keyframes bob { 50% { transform: translateY(-8px) rotate(-4deg); } }
-  .main-title {
-    font-size: 44px; line-height: 1.12;
-    color: var(--ink);
-    text-shadow: 0 0 24px rgba(194,24,43,.7), 3px 3px 0 var(--red);
-  }
-  .main-title em { font-style: normal; color: var(--gold); }
-  .copy {
-    margin: 18px auto 0; max-width: 300px;
-    color: var(--muted); font-size: 15px; line-height: 1.7;
-  }
-  .btn {
-    display: block; width: 100%;
-    margin-top: 28px; padding: 17px;
-    font: 400 20px 'Black Han Sans', sans-serif; letter-spacing: .04em;
-    color: #1a0a06; background: linear-gradient(180deg, #f3cd7b, var(--gold));
-    border: none; border-radius: 14px; cursor: pointer;
-    box-shadow: 0 6px 0 #8f6420, 0 14px 30px rgba(232,182,90,.25);
-    transition: transform .12s, box-shadow .12s;
-  }
-  .btn:hover { transform: translateY(-2px); }
-  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f6420; }
-  .btn.ghost {
-    background: transparent; color: var(--ink);
-    border: 1px solid var(--line); box-shadow: none;
-    font-size: 17px; margin-top: 12px;
-  }
-  .note { margin-top: 16px; font-size: 12px; color: var(--muted); }
+    .anim-fade { animation: fadeUp .5s ease both; }
+    .anim-bob { animation: bob 2.4s ease-in-out infinite; }
+    .anim-slap { animation: slap .35s ease; }
+    .anim-boom { animation: boom .55s ease forwards; }
+    .anim-blink { animation: blink 1s infinite; }
+    .anim-reveal { animation: reveal 1.1s ease both; }
+    .anim-pop { animation: pop .6s cubic-bezier(.2,1.6,.4,1) both .6s; }
 
-  /* ---------- 질문 화면 ---------- */
-  .ep-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .ep { font-size: 22px; color: var(--gold); }
-  .ep-count { font-size: 13px; color: var(--muted); }
-  .bar { height: 6px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width .4s ease; }
-  .q-card { margin-top: 22px; animation: fadeUp .45s ease both; }
-  .q-text {
-    font-size: 25px; line-height: 1.45; margin-bottom: 22px;
-    word-break: keep-all;
-  }
-  .choice {
-    display: flex; gap: 12px; align-items: center;
-    width: 100%; text-align: left;
-    padding: 16px 16px; margin-bottom: 11px;
-    background: var(--card); color: var(--ink);
-    border: 1px solid rgba(255,255,255,.08); border-radius: 14px;
-    font: 16px/1.5 'Gowun Dodum', sans-serif;
-    cursor: pointer; word-break: keep-all;
-    transition: border-color .15s, background .15s, transform .15s;
-  }
-  .choice b {
-    flex: none; width: 30px; height: 30px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: rgba(232,182,90,.12); color: var(--gold);
-    font: 15px 'Black Han Sans', sans-serif;
-  }
-  .choice:hover { border-color: var(--gold); transform: translateX(4px); }
-  .choice.picked { background: #3a1216; border-color: var(--red); animation: slap .35s ease; }
-  @keyframes slap { 30% { transform: scale(1.04) rotate(-1deg); } 60% { transform: scale(.98) rotate(1deg); } }
-
-  /* 극적인 줌 효과 (선택할 때 번쩍) */
-  .flash {
-    position: fixed; inset: 0; pointer-events: none; z-index: 5;
-    display: grid; place-items: center;
-    font: 96px 'Black Han Sans', sans-serif; color: var(--gold);
-    text-shadow: 4px 4px 0 var(--red);
-    opacity: 0;
-  }
-  .flash.go { animation: boom .55s ease; }
-  @keyframes boom {
-    0% { opacity: 0; transform: scale(2.4); }
-    35% { opacity: 1; transform: scale(1); }
-    100% { opacity: 0; transform: scale(.9); }
-  }
-
-  /* ---------- 결과 발표 대기 ---------- */
-  .wait { text-align: center; padding-top: 30vh; }
-  .wait .title-font { font-size: 34px; color: var(--gold); }
-  .wait p { margin-top: 12px; color: var(--muted); }
-  .dots span { animation: blink 1s infinite; }
-  .dots span:nth-child(2) { animation-delay: .2s; }
-  .dots span:nth-child(3) { animation-delay: .4s; }
-  @keyframes blink { 50% { opacity: .15; } }
-
-  /* ---------- 결과 포스터 ---------- */
-  .result-poster {
-    position: relative; overflow: hidden;
-    border-radius: 18px;
-    border: 1px solid var(--accent);
-    background:
-      radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%),
-      linear-gradient(180deg, #1c0b0d, #0e0506);
-    padding: 0 0 30px;
-    text-align: center;
-    box-shadow: 0 30px 80px rgba(0,0,0,.65);
-  }
-  .still { position: relative; aspect-ratio: 4 / 5; background: #0e0506; }
-  .still img {
-    width: 100%; height: 100%; object-fit: cover; display: block;
-    animation: reveal 1.1s ease both;
-  }
-  @keyframes reveal { from { opacity: 0; transform: scale(1.08); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-  .still::after {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(180deg, rgba(14,5,6,.55) 0%, transparent 22%, transparent 52%, rgba(14,5,6,.92) 88%, #0e0506 100%);
-  }
-  .still .top { position: absolute; top: 20px; left: 0; right: 0; z-index: 1; }
-  .still .cap { position: absolute; left: 18px; right: 18px; bottom: 18px; z-index: 1; }
-  .result-poster .tag { background: rgba(14,5,6,.55); backdrop-filter: blur(4px); }
-  .role-box { padding: 0 24px; }
-  .result-poster::after {
-    content: ''; position: absolute; inset: 8px;
-    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-    border-radius: 12px; pointer-events: none;
-  }
-  .drama-title {
-    font-size: 38px; color: var(--ink);
-    text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 70%, #000);
-  }
-  .tagline { margin-top: 8px; font-size: 15px; color: var(--accent); }
-  .role-char {
-    width: 150px; height: 150px; margin: 22px auto 10px; display: block;
-    border-radius: 34px; border: 3px solid var(--accent);
-    box-shadow: 0 12px 30px rgba(0,0,0,.5), 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
-    animation: pop .6s cubic-bezier(.2,1.6,.4,1) both .6s;
-  }
-  @keyframes pop { from { transform: scale(0) rotate(-20deg); } to { transform: none; } }
-  .role-label { font-size: 13px; color: var(--muted); letter-spacing: .15em; }
-  .role-name { font-size: 30px; margin-top: 4px; color: var(--accent); }
-  .line {
-    margin: 20px auto 0; max-width: 320px;
-    font-size: 19px; line-height: 1.55; color: var(--ink);
-    word-break: keep-all;
-  }
-  .line::before, .line::after { color: var(--accent); }
-  .line::before { content: '“ '; }
-  .line::after { content: ' ”'; }
-
-  .panel {
-    margin-top: 16px; padding: 22px 20px;
-    background: var(--card); border: 1px solid rgba(255,255,255,.07);
-    border-radius: 16px;
-  }
-  .panel h3 { font: 400 18px 'Black Han Sans', sans-serif; color: var(--gold); margin-bottom: 12px; }
-  .panel p, .panel li { font-size: 15px; line-height: 1.75; color: #e9ddd0; word-break: keep-all; }
-  .panel ul { list-style: none; }
-  .panel li::before { content: '🎬 '; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .pair div { background: rgba(255,255,255,.04); border-radius: 12px; padding: 14px 10px; text-align: center; }
-  .pair small { display: block; font-size: 12px; color: var(--muted); }
-  .pair strong { display: block; margin-top: 6px; font-size: 15px; font-weight: 400; }
-  .pair img { width: 76px; height: 76px; border-radius: 20px; display: block; margin: 10px auto 0; }
-  .scores .row img { width: 22px; height: 22px; border-radius: 6px; vertical-align: -6px; margin-right: 4px; }
-
-  .scores .row { display: grid; grid-template-columns: 110px 1fr 30px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 14px; }
-  .scores .track { height: 10px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden; }
-  .scores .fill { height: 100%; width: 0; border-radius: 99px; transition: width 1s ease .3s; }
-  .scores .n { text-align: right; color: var(--muted); }
-
-  .toast {
-    position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 20px);
-    background: var(--gold); color: #1a0a06; padding: 12px 20px; border-radius: 99px;
-    font-size: 14px; opacity: 0; transition: .3s; z-index: 9;
-  }
-  .toast.on { opacity: 1; transform: translate(-50%, 0); }
-
-  @media (max-width: 380px) {
-    .main-title { font-size: 37px; }
-    .q-text { font-size: 22px; }
-    .drama-title { font-size: 31px; }
-  }
-</style>
+    .still-fade { background: linear-gradient(180deg, rgba(14,5,6,.55) 0%, transparent 22%, transparent 52%, rgba(14,5,6,.92) 88%, #0e0506 100%); }
+    .poster-glow { background: radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%), linear-gradient(180deg, #1c0b0d, #0e0506); }
+    .btn-3d { box-shadow: 0 6px 0 #8f6420, 0 14px 30px rgba(232,182,90,.25); }
+    .btn-3d:active { transform: translateY(4px); box-shadow: 0 2px 0 #8f6420; }
+  </style>
 </head>
-<body>
-<div class="stage">
+<body class="min-h-screen text-ink font-body overflow-x-hidden">
+  <div id="root"></div>
 
-  <!-- 시작 화면 -->
-  <section class="screen on" id="start">
-    <div class="poster">
-      <span class="tag">심리테스트 · 전 8부작</span>
-      <div class="cast"><span><img src="images/char-A.jpg" alt="주인공 캐릭터"></span><span><img src="images/char-B.jpg" alt="재벌 3세 캐릭터"></span><span><img src="images/char-C.jpg" alt="시어머니 캐릭터"></span><span><img src="images/char-D.jpg" alt="가사도우미 캐릭터"></span></div>
-      <h1 class="main-title title-font">막장드라마 속<br><em>나의 배역</em>은?</h1>
-      <p class="copy serif">출생의 비밀, 김치 싸대기, 그리고 복수…<br>당신이 드라마에 나온다면 어떤 역할일까?</p>
-      <button class="btn" id="startBtn">🎬 촬영 시작!</button>
-      <p class="note">질문 8개 · 1분이면 끝나요</p>
-    </div>
-  </section>
+  <script type="text/babel">
+    // ========================================
+    // ⚛️ React Hooks
+    // ========================================
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
 
-  <!-- 질문 화면 -->
-  <section class="screen" id="quiz">
-    <div class="ep-head">
-      <span class="ep title-font" id="epLabel">제1화</span>
-      <span class="ep-count" id="epCount">1 / 8</span>
-    </div>
-    <div class="bar"><i id="barFill"></i></div>
-    <div id="qBox"></div>
-  </section>
+    // ========================================
+    // 📚 테스트 데이터 (배역 4개 · 질문 8개)
+    // ========================================
+    const ROLES = {
+      A: {
+        emoji: '🔥', role: '복수의 화신 주인공', short: '주인공', color: '#5b8def',
+        drama: '웃는 얼굴의 복수', copy: '참았던 10년, 이제 내 차례다',
+        line: '웃고 있지만… 다 기억하고 있어.',
+        traits: [
+          '겉으로는 차분하지만 속에는 누구보다 뜨거운 의지가 있어요.',
+          '한 번 마음먹은 일은 끝까지 해내는 끈기의 아이콘!',
+          '조용히 준비하다가 결정적인 순간에 판을 뒤집어요.',
+        ],
+        best: 'D', worst: 'C',
+      },
+      B: {
+        emoji: '💎', role: '출생의 비밀 재벌 3세', short: '재벌 3세', color: '#e8b65a',
+        drama: '상속자의 비밀', copy: '알고 보니 나, 그 집 아이였다',
+        line: '이거 다 얼마예요? 다 주세요.',
+        traits: [
+          '어떤 일이 생겨도 여유를 잃지 않는 느긋한 마음의 소유자예요.',
+          '친구에게 아낌없이 베푸는 통 큰 매력이 있어요.',
+          '본인도 모르는 숨겨진 능력이 아직 많이 남아 있어요.',
+        ],
+        best: 'C', worst: 'D',
+      },
+      C: {
+        emoji: '🌶️', role: '김치 싸대기 시어머니', short: '시어머니', color: '#e0412f',
+        drama: '어디서 감히', copy: '참지 않는다, 김치는 언제나 손에',
+        line: '어디서 감히 우리 집안에!',
+        traits: [
+          '하고 싶은 말은 바로 하는 사이다 같은 솔직함이 무기예요.',
+          '화도 크게 내지만 정도 누구보다 많아요.',
+          '내 사람은 끝까지 지키는 든든한 대장 스타일!',
+        ],
+        best: 'B', worst: 'A',
+      },
+      D: {
+        emoji: '👂', role: '다 엿듣는 가사도우미', short: '가사도우미', color: '#a46ad6',
+        drama: '문 뒤의 그녀', copy: '이 집의 모든 비밀은 내 귀로 통한다',
+        line: '(쟁반 쨍그랑) 제가… 다 들었어요.',
+        traits: [
+          '작은 변화도 놓치지 않는 엄청난 관찰력의 소유자예요.',
+          '눈치가 빨라서 분위기를 누구보다 먼저 알아채요.',
+          '사실 이 드라마의 모든 비밀은 당신 손에 있어요.',
+        ],
+        best: 'A', worst: 'B',
+      },
+    };
+    const ROLE_KEYS = Object.keys(ROLES);
+    const charImg = (k) => `images/char-${k}.jpg`;
+    const stillImg = (k) => `images/role-${k}.jpg`;
 
-  <!-- 결과 발표 대기 -->
-  <section class="screen" id="wait">
-    <div class="wait">
-      <div class="title-font">두구두구두구<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
-      <p>캐스팅 결과를 발표합니다</p>
-    </div>
-  </section>
+    const QUESTIONS = [
+      { q: '친구가 내 간식을 몰래 먹은 걸 알았다!', a: {
+        A: '웃으며 넘기지만 마음속 노트에 이름을 적는다',
+        B: '괜찮아~ 더 좋은 걸로 10개 사 올게',
+        C: '바로 "너지!" 하고 따진다',
+        D: '누가 먹었는지 이미 알고, 증거까지 모아뒀다' } },
+      { q: '단체 대화방에서 나는?', a: {
+        A: '조용히 읽다가 결정적인 순간에 한마디',
+        B: '기프티콘 뿌리는 사람',
+        C: '이모티콘 폭탄, 감정 표현 최고',
+        D: '답은 안 하지만 내용은 다 알고 있음' } },
+      { q: '내가 제일 좋아하는 드라마 장면은?', a: {
+        A: '정체를 숨겼던 주인공이 드디어 밝혀지는 장면',
+        B: '헬기 타고 나타나는 장면',
+        C: '물컵 던지는 장면',
+        D: '문 뒤에서 엿듣다가 쟁반 떨어뜨리는 장면' } },
+      { q: '시험 결과가 기대보다 나쁘다!', a: {
+        A: '이를 악물고 다음 시험 1등 계획을 세운다',
+        B: '괜찮아, 인생은 길잖아~ 일단 맛있는 거 먹자',
+        C: '"이건 문제가 이상한 거야!"',
+        D: '선생님 표정 보고 이미 예상했다' } },
+      { q: '내 가방 속에 꼭 있는 것은?', a: {
+        A: '비밀 일기장',
+        B: '카드 한 장 (반짝반짝)',
+        C: '물이 가득 든 큰 텀블러',
+        D: '작은 메모장과 펜' } },
+      { q: '친구들 사이에서 내 별명은?', a: {
+        A: '조용한 반전',
+        B: '플렉스왕',
+        C: '사이다',
+        D: '걸어 다니는 뉴스' } },
+      { q: '누가 내 뒷담화를 했다는 소문을 들었다면?', a: {
+        A: '모른 척하면서 조용히 반격을 준비한다',
+        B: '별로 신경 안 쓴다, 나는 나니까',
+        C: '당장 찾아가서 확인한다',
+        D: '소문이 처음 어디서 나왔는지부터 알아낸다' } },
+      { q: '드라마 마지막 회, 내가 원하는 결말은?', a: {
+        A: '악당이 무릎 꿇고 사과하는 결말',
+        B: '모든 재산을 물려받는 결말',
+        C: '온 가족이 모여 큰 소리로 화해하는 결말',
+        D: '모든 비밀을 아는 내가 책을 내는 결말' } },
+    ];
+    const FLASH_WORDS = ['!', '두둥!', '헉!', '어머!', '쨍그랑!', '띠용!', '세상에!', '컷!'];
 
-  <!-- 결과 화면 -->
-  <section class="screen" id="result">
-    <div class="result-poster">
-      <div class="still">
-        <img id="rImg" alt="">
-        <div class="top"><span class="tag">최종회 · 캐스팅 확정</span></div>
-        <div class="cap">
-          <h2 class="drama-title title-font" id="rDrama"></h2>
-          <p class="tagline serif" id="rCopy"></p>
-        </div>
-      </div>
-      <div class="role-box">
-        <img class="role-char" id="rChar" alt="">
-        <p class="role-label">나의 배역</p>
-        <p class="role-name title-font" id="rRole"></p>
-        <p class="line serif" id="rLine"></p>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>📜 이 배역의 특징</h3>
-      <ul id="rTraits"></ul>
-    </div>
-
-    <div class="panel">
-      <h3>🤝 상대 배역 궁합</h3>
-      <div class="pair">
-        <div><small>환상의 케미</small><img id="rBestImg" alt=""><strong id="rBest"></strong></div>
-        <div><small>만나면 불꽃 튀는</small><img id="rWorstImg" alt=""><strong id="rWorst"></strong></div>
-      </div>
-    </div>
-
-    <div class="panel scores">
-      <h3>📊 나의 배역 점수</h3>
-      <div id="rScores"></div>
-    </div>
-
-    <button class="btn" id="shareBtn">📣 친구에게 테스트 공유하기</button>
-    <button class="btn ghost" id="againBtn">🔁 다시 오디션 보기</button>
-  </section>
-
-</div>
-
-<div class="flash" id="flash">!</div>
-<div class="toast" id="toast">링크를 복사했어요!</div>
-
-<script>
-  // ---------- 배역 4가지 ----------
-  const ROLES = {
-    A: {
-      emoji: '🔥', role: '복수의 화신 주인공', color: '#5b8def',
-      drama: '웃는 얼굴의 복수',
-      copy: '참았던 10년, 이제 내 차례다',
-      line: '웃고 있지만… 다 기억하고 있어.',
-      traits: [
-        '겉으로는 차분하지만 속에는 누구보다 뜨거운 의지가 있어요.',
-        '한 번 마음먹은 일은 끝까지 해내는 끈기의 아이콘!',
-        '조용히 준비하다가 결정적인 순간에 판을 뒤집어요.'
-      ],
-      best: 'D', worst: 'C'
-    },
-    B: {
-      emoji: '💎', role: '출생의 비밀 재벌 3세', color: '#e8b65a',
-      drama: '상속자의 비밀',
-      copy: '알고 보니 나, 그 집 아이였다',
-      line: '이거 다 얼마예요? 다 주세요.',
-      traits: [
-        '어떤 일이 생겨도 여유를 잃지 않는 느긋한 마음의 소유자예요.',
-        '친구에게 아낌없이 베푸는 통 큰 매력이 있어요.',
-        '본인도 모르는 숨겨진 능력이 아직 많이 남아 있어요.'
-      ],
-      best: 'C', worst: 'D'
-    },
-    C: {
-      emoji: '🌶️', role: '김치 싸대기 시어머니', color: '#e0412f',
-      drama: '어디서 감히',
-      copy: '참지 않는다, 김치는 언제나 손에',
-      line: '어디서 감히 우리 집안에!',
-      traits: [
-        '하고 싶은 말은 바로 하는 사이다 같은 솔직함이 무기예요.',
-        '화도 크게 내지만 정도 누구보다 많아요.',
-        '내 사람은 끝까지 지키는 든든한 대장 스타일!'
-      ],
-      best: 'B', worst: 'A'
-    },
-    D: {
-      emoji: '👂', role: '다 엿듣는 가사도우미', color: '#a46ad6',
-      drama: '문 뒤의 그녀',
-      copy: '이 집의 모든 비밀은 내 귀로 통한다',
-      line: '(쟁반 쨍그랑) 제가… 다 들었어요.',
-      traits: [
-        '작은 변화도 놓치지 않는 엄청난 관찰력의 소유자예요.',
-        '눈치가 빨라서 분위기를 누구보다 먼저 알아채요.',
-        '사실 이 드라마의 모든 비밀은 당신 손에 있어요.'
-      ],
-      best: 'A', worst: 'B'
+    // ========================================
+    // 🧮 로직 도우미
+    // ========================================
+    // 보기 순서를 섞어서 같은 배역 답이 늘 같은 자리에 오지 않게 한다
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
     }
-  };
 
-  // ---------- 질문 8개 ----------
-  const QUESTIONS = [
-    { q: '친구가 내 간식을 몰래 먹은 걸 알았다!', a: {
-      A: '웃으며 넘기지만 마음속 노트에 이름을 적는다',
-      B: '괜찮아~ 더 좋은 걸로 10개 사 올게',
-      C: '바로 "너지!" 하고 따진다',
-      D: '누가 먹었는지 이미 알고, 증거까지 모아뒀다' } },
-    { q: '단체 대화방에서 나는?', a: {
-      A: '조용히 읽다가 결정적인 순간에 한마디',
-      B: '기프티콘 뿌리는 사람',
-      C: '이모티콘 폭탄, 감정 표현 최고',
-      D: '답은 안 하지만 내용은 다 알고 있음' } },
-    { q: '내가 제일 좋아하는 드라마 장면은?', a: {
-      A: '정체를 숨겼던 주인공이 드디어 밝혀지는 장면',
-      B: '헬기 타고 나타나는 장면',
-      C: '물컵 던지는 장면',
-      D: '문 뒤에서 엿듣다가 쟁반 떨어뜨리는 장면' } },
-    { q: '시험 결과가 기대보다 나쁘다!', a: {
-      A: '이를 악물고 다음 시험 1등 계획을 세운다',
-      B: '괜찮아, 인생은 길잖아~ 일단 맛있는 거 먹자',
-      C: '"이건 문제가 이상한 거야!"',
-      D: '선생님 표정 보고 이미 예상했다' } },
-    { q: '내 가방 속에 꼭 있는 것은?', a: {
-      A: '비밀 일기장',
-      B: '카드 한 장 (반짝반짝)',
-      C: '물이 가득 든 큰 텀블러',
-      D: '작은 메모장과 펜' } },
-    { q: '친구들 사이에서 내 별명은?', a: {
-      A: '조용한 반전',
-      B: '플렉스왕',
-      C: '사이다',
-      D: '걸어 다니는 뉴스' } },
-    { q: '누가 내 뒷담화를 했다는 소문을 들었다면?', a: {
-      A: '모른 척하면서 조용히 반격을 준비한다',
-      B: '별로 신경 안 쓴다, 나는 나니까',
-      C: '당장 찾아가서 확인한다',
-      D: '소문이 처음 어디서 나왔는지부터 알아낸다' } },
-    { q: '드라마 마지막 회, 내가 원하는 결말은?', a: {
-      A: '악당이 무릎 꿇고 사과하는 결말',
-      B: '모든 재산을 물려받는 결말',
-      C: '온 가족이 모여 큰 소리로 화해하는 결말',
-      D: '모든 비밀을 아는 내가 책을 내는 결말' } }
-  ];
-
-  const FLASH_WORDS = ['!', '두둥!', '헉!', '어머!', '쨍그랑!', '띠용!', '세상에!', '컷!'];
-  const $ = id => document.getElementById(id);
-  let step = 0;
-  let picks = [];
-  let locked = false;
-
-  function show(id) {
-    document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
-    $(id).classList.add('on');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  // 보기 순서를 섞어서 매번 A가 맨 위에 오지 않게 해요
-  function shuffle(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+    // 가장 많이 고른 배역. 동점이면 마지막 질문 답부터 거꾸로 보며 정한다
+    function decide(picks) {
+      const score = { A: 0, B: 0, C: 0, D: 0 };
+      picks.forEach((k) => score[k]++);
+      const max = Math.max(...Object.values(score));
+      const tied = ROLE_KEYS.filter((k) => score[k] === max);
+      let winner = tied[0];
+      if (tied.length > 1) {
+        for (let i = picks.length - 1; i >= 0; i--) {
+          if (tied.includes(picks[i])) { winner = picks[i]; break; }
+        }
+      }
+      return { winner, score };
     }
-    return a;
-  }
 
-  function renderQuestion() {
-    const item = QUESTIONS[step];
-    const last = step === QUESTIONS.length - 1;
-    $('epLabel').textContent = last ? '최종회' : `제${step + 1}화`;
-    $('epCount').textContent = `${step + 1} / ${QUESTIONS.length}`;
-    $('barFill').style.width = `${(step / QUESTIONS.length) * 100}%`;
-
-    const labels = ['①', '②', '③', '④'];
-    const keys = shuffle(Object.keys(item.a));
-    $('qBox').innerHTML = `
-      <div class="q-card">
-        <h2 class="q-text serif">${item.q}</h2>
-        ${keys.map((k, i) => `
-          <button class="choice" data-k="${k}"><b>${labels[i]}</b><span>${item.a[k]}</span></button>
-        `).join('')}
-      </div>`;
-    $('qBox').querySelectorAll('.choice').forEach(btn => {
-      btn.addEventListener('click', () => choose(btn));
-    });
-    locked = false;
-  }
-
-  function choose(btn) {
-    if (locked) return;
-    locked = true;
-    btn.classList.add('picked');
-    picks[step] = btn.dataset.k;
-
-    const f = $('flash');
-    f.textContent = FLASH_WORDS[step % FLASH_WORDS.length];
-    f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
-
-    setTimeout(() => {
-      step++;
-      if (step < QUESTIONS.length) renderQuestion();
-      else finish();
-    }, 520);
-  }
-
-  // 가장 많이 고른 배역. 동점이면 마지막 질문(8번) 답부터 거꾸로 보며 정해요
-  function decide() {
-    const score = { A: 0, B: 0, C: 0, D: 0 };
-    picks.forEach(k => score[k]++);
-    const max = Math.max(...Object.values(score));
-    const tied = Object.keys(score).filter(k => score[k] === max);
-    let winner = tied[0];
-    if (tied.length > 1) {
-      for (let i = picks.length - 1; i >= 0; i--) {
-        if (tied.includes(picks[i])) { winner = picks[i]; break; }
+    // 클립보드 복사 (navigator.clipboard가 막히면 예전 방식으로 한 번 더 시도)
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch { ok = false; }
+        ta.remove();
+        return ok;
       }
     }
-    return { winner, score };
-  }
 
-  function finish() {
-    $('barFill').style.width = '100%';
-    show('wait');
-    setTimeout(() => {
-      const { winner, score } = decide();
-      renderResult(winner, score);
-      show('result');
-    }, 1800);
-  }
-
-  function renderResult(key, score) {
-    const r = ROLES[key];
-    document.documentElement.style.setProperty('--accent', r.color);
-    const img = $('rImg');
-    img.src = `images/role-${key}.jpg`;
-    img.alt = `드라마 〈${r.drama}〉 속 ${r.role} 스틸 사진`;
-    img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
-    $('rDrama').textContent = `〈${r.drama}〉`;
-    $('rCopy').textContent = r.copy;
-    const ch = $('rChar');
-    ch.src = `images/char-${key}.jpg`;
-    ch.alt = `${r.role} 캐릭터 그림`;
-    ch.style.animation = 'none'; void ch.offsetWidth; ch.style.animation = '';
-    $('rRole').textContent = r.role;
-    $('rLine').textContent = r.line;
-    $('rTraits').innerHTML = r.traits.map(t => `<li>${t}</li>`).join('');
-
-    const best = ROLES[r.best], worst = ROLES[r.worst];
-    $('rBestImg').src = `images/char-${r.best}.jpg`; $('rBestImg').alt = best.role;
-    $('rBest').textContent = best.role;
-    $('rWorstImg').src = `images/char-${r.worst}.jpg`; $('rWorstImg').alt = worst.role;
-    $('rWorst').textContent = worst.role;
-
-    $('rScores').innerHTML = Object.keys(ROLES).map(k => `
-      <div class="row">
-        <span><img src="images/char-${k}.jpg" alt="">${ROLES[k].role.split(' ').slice(-1)[0]}</span>
-        <div class="track"><div class="fill" data-w="${(score[k] / QUESTIONS.length) * 100}" style="background:${ROLES[k].color}"></div></div>
-        <span class="n">${score[k]}</span>
-      </div>`).join('');
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      document.querySelectorAll('.fill').forEach(el => el.style.width = el.dataset.w + '%');
-    }));
-  }
-
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.classList.add('on');
-    setTimeout(() => t.classList.remove('on'), 1800);
-  }
-
-  async function share() {
-    const url = location.href.split('#')[0];
-    const role = ROLES[decide().winner].role;
-    const text = `나는 막장드라마에서 「${role}」 역할이래! 너는 어떤 배역일까? 🎬`;
-    if (navigator.share) {
-      try { await navigator.share({ title: '막장드라마 속 나의 배역은?', text, url }); return; }
-      catch (e) { if (e.name === 'AbortError') return; }
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    function Button({ variant = 'primary', size = 'lg', disabled = false, onClick, className = '', children, ...rest }) {
+      const variants = {
+        primary: 'bg-gradient-to-b from-[#f3cd7b] to-gold text-[#1a0a06] btn-3d hover:-translate-y-0.5 font-title tracking-wide',
+        secondary: 'bg-panel text-ink border border-white/10 hover:border-gold',
+        ghost: 'bg-transparent text-ink border border-gold/30 hover:bg-white/5',
+      };
+      const sizes = {
+        sm: 'px-3 py-2 text-sm rounded-lg',
+        md: 'px-5 py-3 text-base rounded-xl',
+        lg: 'w-full px-5 py-4 text-xl rounded-2xl',
+      };
+      return (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={onClick}
+          className={`transition duration-150 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${variants[variant]} ${sizes[size]} ${className}`}
+          {...rest}
+        >
+          {children}
+        </button>
+      );
     }
-    try {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
-      toast('링크를 복사했어요! 친구에게 붙여넣어 보내세요');
-    } catch {
-      toast('주소창의 링크를 복사해서 보내 주세요');
+
+    function Card({ className = '', children, ...rest }) {
+      return (
+        <section className={`rounded-2xl border border-white/10 bg-panel p-5 ${className}`} {...rest}>
+          {children}
+        </section>
+      );
     }
-  }
 
-  // 결과 사진을 미리 불러와서 발표 순간에 바로 보이게 해요
-  let preloaded = false;
-  function preload() {
-    if (preloaded) return;
-    preloaded = true;
-    Object.keys(ROLES).forEach(k => { new Image().src = `images/role-${k}.jpg`; new Image().src = `images/char-${k}.jpg`; });
-  }
+    function Badge({ className = '', children }) {
+      return (
+        <span className={`inline-block rounded-full border border-gold/30 px-3 py-1 text-xs tracking-[.2em] text-gold ${className}`}>
+          {children}
+        </span>
+      );
+    }
 
-  function start() {
-    preload();
-    step = 0; picks = [];
-    document.documentElement.style.setProperty('--accent', '#e8b65a');
-    renderQuestion();
-    show('quiz');
-  }
+    function ProgressBar({ value, max }) {
+      const pct = Math.round((value / max) * 100);
+      return (
+        <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max}>
+          <div className="h-full bg-gradient-to-r from-blood to-gold transition-all duration-500" style={{ width: `${pct}%` }} />
+        </div>
+      );
+    }
 
-  $('startBtn').addEventListener('click', start);
-  $('againBtn').addEventListener('click', start);
-  $('shareBtn').addEventListener('click', share);
-</script>
+    function Toast({ message }) {
+      return (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`fixed bottom-8 left-1/2 z-50 -translate-x-1/2 rounded-full bg-gold px-5 py-3 text-sm text-[#1a0a06] shadow-lg transition-all duration-300 ${message ? 'opacity-100 translate-y-0' : 'pointer-events-none opacity-0 translate-y-4'}`}
+        >
+          {message}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🧩 Common Components
+    // ========================================
+    function CharAvatar({ k, size = 'md', className = '' }) {
+      const sizes = {
+        xs: 'h-6 w-6 rounded-md',
+        md: 'h-[min(76px,16vw)] w-[min(76px,16vw)] rounded-[22px] border-2 border-gold/50 shadow-xl',
+        pair: 'h-[76px] w-[76px] rounded-[20px]',
+      };
+      return <img src={charImg(k)} alt={`${ROLES[k].role} 캐릭터`} className={`block object-cover ${sizes[size]} ${className}`} />;
+    }
+
+    // 답을 고를 때 화면 가운데 번쩍 뜨는 효과음 글자
+    function Flash({ word, tick }) {
+      if (!tick) return null;
+      return (
+        <div key={tick} aria-hidden="true" className="pointer-events-none fixed inset-0 z-40 grid place-items-center">
+          <span className="anim-boom font-title text-8xl text-gold opacity-0" style={{ textShadow: '4px 4px 0 #c2182b' }}>{word}</span>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+    function StartPage({ onStart }) {
+      return (
+        <div className="anim-fade rounded-2xl border border-gold/30 bg-gradient-to-b from-panel/90 to-night/95 px-6 pb-8 pt-10 text-center shadow-[0_30px_80px_rgba(0,0,0,.6)]">
+          <Badge>심리테스트 · 전 8부작</Badge>
+          <div className="my-6 flex justify-center gap-2">
+            {ROLE_KEYS.map((k, i) => (
+              <span key={k} className="anim-bob inline-block" style={{ animationDelay: `${i * 0.3}s` }}>
+                <CharAvatar k={k} size="md" />
+              </span>
+            ))}
+          </div>
+          <h1 className="title-glow font-title text-[37px] leading-tight sm:text-[44px]">
+            막장드라마 속<br /><em className="not-italic text-gold">나의 배역</em>은?
+          </h1>
+          <p className="mx-auto mt-4 max-w-xs font-serif text-[15px] leading-relaxed text-muted">
+            출생의 비밀, 김치 싸대기, 그리고 복수…<br />당신이 드라마에 나온다면 어떤 역할일까?
+          </p>
+          <Button className="mt-7" onClick={onStart}>🎬 촬영 시작!</Button>
+          <p className="mt-4 text-xs text-muted">질문 {QUESTIONS.length}개 · 1분이면 끝나요</p>
+        </div>
+      );
+    }
+
+    function QuizPage({ onFinish }) {
+      const [step, setStep] = useState(0);
+      const [picks, setPicks] = useState([]);
+      const [picked, setPicked] = useState(null);
+      const [flashTick, setFlashTick] = useState(0);
+      const timer = useRef(null);
+
+      const item = QUESTIONS[step];
+      const isLast = step === QUESTIONS.length - 1;
+      // 질문이 바뀔 때마다 보기 순서를 한 번만 섞는다
+      const keys = useMemo(() => shuffle(Object.keys(item.a)), [step]);
+
+      useEffect(() => () => clearTimeout(timer.current), []);
+
+      const choose = useCallback((k) => {
+        if (picked) return;
+        setPicked(k);
+        setFlashTick((t) => t + 1);
+        const next = [...picks, k];
+        timer.current = setTimeout(() => {
+          if (next.length === QUESTIONS.length) {
+            onFinish(next);
+          } else {
+            setPicks(next);
+            setStep((s) => s + 1);
+            setPicked(null);
+          }
+        }, 520);
+      }, [picked, picks, onFinish]);
+
+      return (
+        <div className="anim-fade">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="font-title text-[22px] text-gold">{isLast ? '최종회' : `제${step + 1}화`}</span>
+            <span className="text-sm text-muted">{step + 1} / {QUESTIONS.length}</span>
+          </div>
+          <ProgressBar value={step} max={QUESTIONS.length} />
+
+          <div key={step} className="anim-fade mt-6">
+            <h2 className="mb-6 break-keep font-serif text-[22px] leading-snug sm:text-[25px]">{item.q}</h2>
+            <div className="space-y-3" role="group" aria-label="보기">
+              {keys.map((k, i) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => choose(k)}
+                  disabled={!!picked && picked !== k}
+                  className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-4 text-left text-base leading-relaxed break-keep transition focus:outline-none focus-visible:ring-2 focus-visible:ring-gold ${
+                    picked === k
+                      ? 'anim-slap border-blood bg-[#3a1216]'
+                      : 'border-white/10 bg-panel hover:translate-x-1 hover:border-gold'
+                  }`}
+                >
+                  <b className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full bg-gold/10 font-title text-sm font-normal text-gold">
+                    {['①', '②', '③', '④'][i]}
+                  </b>
+                  <span>{item.a[k]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Flash word={FLASH_WORDS[step % FLASH_WORDS.length]} tick={flashTick} />
+        </div>
+      );
+    }
+
+    function WaitingPage() {
+      return (
+        <div className="anim-fade pt-[30vh] text-center" role="status" aria-live="polite">
+          <div className="font-title text-[34px] text-gold">
+            두구두구두구
+            <span className="anim-blink">.</span>
+            <span className="anim-blink" style={{ animationDelay: '.2s' }}>.</span>
+            <span className="anim-blink" style={{ animationDelay: '.4s' }}>.</span>
+          </div>
+          <p className="mt-3 text-muted">캐스팅 결과를 발표합니다</p>
+        </div>
+      );
+    }
+
+    function ResultPage({ result, onRetry, onToast }) {
+      const { winner, score } = result;
+      const r = ROLES[winner];
+      const best = ROLES[r.best];
+      const worst = ROLES[r.worst];
+      const [barsOn, setBarsOn] = useState(false);
+
+      useEffect(() => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const id = setTimeout(() => setBarsOn(true), 300);
+        return () => clearTimeout(id);
+      }, []);
+
+      // 「공유하기」: 결과 내용과 테스트 주소를 클립보드에 복사한다
+      const share = async () => {
+        const url = location.href.split('#')[0];
+        const text = [
+          `🎬 막장드라마 속 나의 배역은?`,
+          ``,
+          `${r.emoji} 나의 배역: ${r.role}`,
+          `📺 드라마: 〈${r.drama}〉 — ${r.copy}`,
+          `💬 명대사: "${r.line}"`,
+          `🤝 환상의 케미: ${best.role}`,
+          ``,
+          `너는 어떤 배역일까? 👉 ${url}`,
+        ].join('\n');
+        const ok = await copyText(text);
+        onToast(ok ? '결과를 복사했어요! 친구에게 붙여넣어 보내세요' : '복사가 안 됐어요. 화면을 캡처해서 보내 주세요');
+      };
+
+      return (
+        <div className="anim-fade" style={{ '--accent': r.color }}>
+          {/* 결과 포스터 */}
+          <article className="poster-glow relative overflow-hidden rounded-2xl border pb-8 text-center shadow-[0_30px_80px_rgba(0,0,0,.65)]" style={{ borderColor: r.color }}>
+            <div className="relative aspect-[4/5] bg-[#0e0506]">
+              <img src={stillImg(winner)} alt={`드라마 〈${r.drama}〉 속 ${r.role} 스틸 사진`} className="anim-reveal block h-full w-full object-cover" />
+              <div className="still-fade absolute inset-0" />
+              <div className="absolute inset-x-0 top-5 z-10">
+                <Badge className="bg-night/60 backdrop-blur-sm">최종회 · 캐스팅 확정</Badge>
+              </div>
+              <div className="absolute inset-x-5 bottom-5 z-10">
+                <h2 className="accent-shadow font-title text-[31px] sm:text-[38px]">〈{r.drama}〉</h2>
+                <p className="mt-2 font-serif text-[15px]" style={{ color: r.color }}>{r.copy}</p>
+              </div>
+            </div>
+
+            <div className="px-6">
+              <img
+                src={charImg(winner)}
+                alt={`${r.role} 캐릭터 그림`}
+                className="anim-pop mx-auto mb-3 mt-6 block h-[150px] w-[150px] rounded-[34px] border-[3px] object-cover shadow-2xl"
+                style={{ borderColor: r.color, boxShadow: `0 12px 30px rgba(0,0,0,.5), 0 0 0 6px ${r.color}2e` }}
+              />
+              <p className="text-xs tracking-[.15em] text-muted">나의 배역</p>
+              <p className="mt-1 font-title text-[30px]" style={{ color: r.color }}>{r.role}</p>
+              <p className="mx-auto mt-5 max-w-xs break-keep font-serif text-[19px] leading-relaxed">
+                <span style={{ color: r.color }}>“ </span>{r.line}<span style={{ color: r.color }}> ”</span>
+              </p>
+            </div>
+          </article>
+
+          {/* 배역 특징 */}
+          <Card className="mt-4">
+            <h3 className="mb-3 font-title text-lg text-gold">📜 이 배역의 특징</h3>
+            <ul className="space-y-1">
+              {r.traits.map((t) => (
+                <li key={t} className="break-keep text-[15px] leading-relaxed text-[#e9ddd0]">🎬 {t}</li>
+              ))}
+            </ul>
+          </Card>
+
+          {/* 궁합 */}
+          <Card className="mt-4">
+            <h3 className="mb-3 font-title text-lg text-gold">🤝 상대 배역 궁합</h3>
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { label: '환상의 케미', k: r.best, role: best },
+                { label: '만나면 불꽃 튀는', k: r.worst, role: worst },
+              ].map(({ label, k, role }) => (
+                <div key={label} className="rounded-xl bg-white/5 px-2 py-4 text-center">
+                  <small className="block text-xs text-muted">{label}</small>
+                  <CharAvatar k={k} size="pair" className="mx-auto mt-2" />
+                  <strong className="mt-2 block text-[15px] font-normal break-keep">{role.role}</strong>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* 점수 */}
+          <Card className="mt-4">
+            <h3 className="mb-3 font-title text-lg text-gold">📊 나의 배역 점수</h3>
+            {ROLE_KEYS.map((k) => (
+              <div key={k} className="mb-2 grid grid-cols-[110px_1fr_24px] items-center gap-2 text-sm">
+                <span className="flex items-center gap-1.5"><CharAvatar k={k} size="xs" />{ROLES[k].short}</span>
+                <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full transition-all duration-1000" style={{ width: barsOn ? `${(score[k] / QUESTIONS.length) * 100}%` : 0, background: ROLES[k].color }} />
+                </div>
+                <span className="text-right text-muted">{score[k]}</span>
+              </div>
+            ))}
+          </Card>
+
+          <Button className="mt-6" onClick={share}>📋 공유하기 (결과 복사)</Button>
+          <Button variant="ghost" className="mt-3 !text-lg" onClick={onRetry}>🔁 다시 오디션 보기</Button>
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function App() {
+      const [screen, setScreen] = useState('start'); // start → quiz → wait → result
+      const [result, setResult] = useState(null);
+      const [toast, setToast] = useState('');
+      const [round, setRound] = useState(0);
+      const toastTimer = useRef(null);
+
+      // 결과 사진·캐릭터 그림을 미리 불러와서 발표 순간에 바로 보이게 한다
+      useEffect(() => {
+        ROLE_KEYS.forEach((k) => {
+          new Image().src = stillImg(k);
+          new Image().src = charImg(k);
+        });
+      }, []);
+
+      useEffect(() => {
+        if (screen !== 'wait') return;
+        const id = setTimeout(() => setScreen('result'), 1800);
+        return () => clearTimeout(id);
+      }, [screen]);
+
+      const start = () => {
+        setResult(null);
+        setRound((n) => n + 1);
+        setScreen('quiz');
+        window.scrollTo({ top: 0 });
+      };
+
+      const finish = useCallback((picks) => {
+        setResult(decide(picks));
+        setScreen('wait');
+      }, []);
+
+      const showToast = useCallback((msg) => {
+        setToast(msg);
+        clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => setToast(''), 2200);
+      }, []);
+
+      return (
+        <main className="relative z-10 mx-auto w-full max-w-[460px] px-4 pb-12 pt-6">
+          {screen === 'start' && <StartPage onStart={start} />}
+          {screen === 'quiz' && <QuizPage key={round} onFinish={finish} />}
+          {screen === 'wait' && <WaitingPage />}
+          {screen === 'result' && result && <ResultPage result={result} onRetry={start} onToast={showToast} />}
+          <Toast message={toast} />
+        </main>
+      );
+    }
+
+    // ========================================
+    // 🖥️ Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
 </body>
 </html>
