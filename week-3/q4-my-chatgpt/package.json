@@ -1,0 +1,14 @@
+{
+  "name": "doran-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "도란도란 채팅: OpenAI 를 대신 불러 주는 내 서버",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "openai": "^7.77.0"
+  }
+}
