@@ -3,12 +3,29 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>도란도란 채팅</title>
+  <title>도란도란 · 전라도 친구 도란이</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='22' fill='%23FFD86B'/%3E%3Cellipse cx='20' cy='42' rx='5' ry='3' fill='%23FF9EB5'/%3E%3Cellipse cx='44' cy='42' rx='5' ry='3' fill='%23FF9EB5'/%3E%3Ccircle cx='25' cy='34' r='3' fill='%233B2F4A'/%3E%3Ccircle cx='39' cy='34' r='3' fill='%233B2F4A'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
   <script src="https://cdn.tailwindcss.com/3.4.16?plugins=typography"></script>
   <script>
     tailwind.config = {
-      theme: { extend: { fontFamily: { sans: ['"Pretendard Variable"', 'Pretendard', 'system-ui', 'sans-serif'] } } },
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Pretendard Variable"', 'Pretendard', 'system-ui', 'sans-serif'],
+            cute: ['Jua', '"Pretendard Variable"', 'sans-serif'],
+          },
+          colors: {
+            ink: '#3B2F4A',     // 글자
+            coral: '#FF7096',   // 내 말풍선·버튼
+            blush: '#FFE4EC',   // 연한 분홍
+            butter: '#FFD86B',  // 도란이 얼굴
+            lilac: '#9A7BEA',   // 도란이 이름
+            mint: '#8EDDBE',    // 새싹
+          },
+        },
+      },
     };
   </script>
   <!-- ⚠️ 모든 CDN은 버전을 고정한다 (Babel 은 반드시 7.x) -->
@@ -19,17 +36,41 @@
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
   <style>
-    /* 답장 기다리는 점 세 개 */
-    .dot { animation: blink 1.4s infinite both; }
-    .dot:nth-child(2) { animation-delay: 0.2s; }
-    .dot:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
-    /* 새 말풍선이 살짝 떠오르며 나타나기 */
-    .fade-in { animation: fadeIn 0.2s ease-out; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    /* 파스텔 그라데이션 배경 */
+    body { background: linear-gradient(160deg, #FFF5EE 0%, #FDF0FA 45%, #EEF3FF 100%); }
+
+    /* 말풍선이 '퐁' 하고 튀어나오기 */
+    .pop { animation: pop 0.38s cubic-bezier(.2, .9, .3, 1.3) both; }
+    @keyframes pop {
+      0% { opacity: 0; transform: translateY(10px) scale(.92); }
+      100% { opacity: 1; transform: none; }
+    }
+
+    /* 도란이가 둥실둥실 */
+    .bob { animation: bob 2.4s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+    /* 도란이 눈 깜빡 */
+    .eyes { transform-box: fill-box; transform-origin: center; animation: blink 4s infinite; }
+    @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+
+    /* 머리 위 새싹 살랑살랑 */
+    .sprout { transform-box: fill-box; transform-origin: bottom center; animation: sway 3s ease-in-out infinite; }
+    @keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+
+    /* 답장 기다릴 때 통통 튀는 점 */
+    .hop { animation: hop 1.1s infinite ease-in-out; }
+    .hop:nth-child(2) { animation-delay: .15s; }
+    .hop:nth-child(3) { animation-delay: .3s; }
+    @keyframes hop { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-7px); } }
+
+    /* 움직임을 줄이고 싶은 사람에게는 애니메이션 끄기 */
+    @media (prefers-reduced-motion: reduce) {
+      .pop, .bob, .eyes, .sprout, .hop { animation: none !important; }
+    }
   </style>
 </head>
-<body class="font-sans antialiased">
+<body class="font-sans antialiased text-ink">
   <div id="root"></div>
 
   <script type="text/babel">
@@ -50,10 +91,10 @@
     const STORAGE_KEY = 'doran-chat-v1';
 
     const SUGGESTIONS = [
-      { title: '오늘 저녁 메뉴', prompt: '오늘 저녁 메뉴 하나 추천해 줘' },
-      { title: '공부 계획 세우기', prompt: '하루 1시간 영어 공부 계획을 짜 줘' },
-      { title: '코드 설명', prompt: '자바스크립트 map 함수를 예시로 설명해 줘' },
-      { title: '기분 전환', prompt: '기분이 꿀꿀할 때 할 만한 일 3가지 알려 줘' },
+      { emoji: '🍚', title: '오늘 저녁 메뉴', prompt: '오늘 저녁 메뉴 하나 추천해 줘', bg: 'bg-[#FFF1D6]', ring: 'hover:ring-[#FFD86B]' },
+      { emoji: '📚', title: '공부 계획 세우기', prompt: '하루 1시간 영어 공부 계획을 짜 줘', bg: 'bg-[#E6F8F0]', ring: 'hover:ring-[#8EDDBE]' },
+      { emoji: '💻', title: '코드 설명', prompt: '자바스크립트 map 함수를 예시로 설명해 줘', bg: 'bg-[#EFE9FF]', ring: 'hover:ring-[#C9B6FF]' },
+      { emoji: '🌈', title: '기분 전환', prompt: '기분이 꿀꿀할 때 할 만한 일 3가지 알려 줘', bg: 'bg-[#FFE8EF]', ring: 'hover:ring-[#FF9AB5]' },
     ];
 
     // ========================================
@@ -116,27 +157,27 @@
       return data.reply;
     }
 
-    // 서버가 없을 때 쓰는 연습용 답장 (키워드를 보고 고른다)
+    // 서버가 없을 때 쓰는 연습용 답장 (키워드를 보고 고른다, 도란이 말투로)
     function practiceReply(question) {
       const q = question.toLowerCase();
       if (/안녕|하이|hello|hi\b/.test(q)) {
-        return '안녕하세요! 저는 **도란도란**이에요 👋\n\n아직 서버와 연결되기 전이라 **연습용 답장**을 보내고 있어요. 화면이 어떻게 움직이는지 편하게 시험해 보세요.';
+        return '워메 반갑다잉! 👋 나는 **도란이**여.\n\n지금은 서버랑 연결되기 전이라 **연습용 답장**만 할 수 있당께. 화면이 어찌 움직이는지 맘껏 눌러 봐잉!';
       }
       if (/메뉴|저녁|점심|먹|배고/.test(q)) {
-        const menus = ['김치찌개와 계란말이', '바삭한 돈가스', '얼큰한 짬뽕', '따끈한 칼국수', '매콤한 제육볶음'];
+        const menus = ['김치찌개랑 계란말이', '바삭한 돈가스', '얼큰한 짬뽕', '따끈한 칼국수', '매콤한 제육볶음'];
         const pick = menus[Math.floor(Math.random() * menus.length)];
-        return `오늘은 **${pick}** 어때요? 🍚\n\n1. 추운 12월이라 따뜻한 게 당겨요\n2. 사 먹기도, 만들기도 쉬워요\n3. 실패할 일이 거의 없어요`;
+        return `오늘은 **${pick}** 어떠냐잉? 🍚\n\n1. 추운 12월이라 뜨끈한 게 겁나 당기제\n2. 사 묵기도, 만들기도 쉽고\n3. 실패할 일이 거의 없당께`;
       }
       if (/코드|자바스크립트|javascript|map|함수/.test(q)) {
-        return '`map`은 배열의 값을 하나씩 바꿔서 **새 배열**을 만들어요.\n\n```js\nconst prices = [1000, 2500, 4000];\nconst withTax = prices.map((p) => p * 1.1);\nconsole.log(withTax); // [1100, 2750, 4400]\n```\n\n원래 배열 `prices`는 그대로 남아 있어요.';
+        return '`map`은 배열 값을 하나씩 바꿔서 **새 배열**을 만들어 주는 거여.\n\n```js\nconst prices = [1000, 2500, 4000];\nconst withTax = prices.map((p) => p * 1.1);\nconsole.log(withTax); // [1100, 2750, 4400]\n```\n\n원래 배열 `prices`는 그대로 남아 있당께.';
       }
       if (/공부|계획|영어|시험/.test(q)) {
-        return '하루 1시간이라면 이렇게 나눠 보세요.\n\n| 시간 | 할 일 |\n|---|---|\n| 15분 | 어제 배운 것 복습 |\n| 30분 | 새 표현 공부 |\n| 15분 | 소리 내어 따라 읽기 |\n\n> 조금씩이라도 매일 하는 게 제일 중요해요.';
+        return '하루 1시간이믄 이렇게 나눠 봐잉.\n\n| 시간 | 할 일 |\n|---|---|\n| 15분 | 어제 배운 것 복습 |\n| 30분 | 새 표현 공부 |\n| 15분 | 소리 내어 따라 읽기 |\n\n> 쬐끔씩이라도 매일 하는 게 젤로 중요혀.';
       }
       if (/기분|우울|꿀꿀|심심/.test(q)) {
-        return '기분이 꿀꿀할 땐 이런 걸 해 보세요 🌤️\n\n- 좋아하는 노래 3곡 크게 듣기\n- 10분만 동네 한 바퀴 걷기\n- 따뜻한 차 한 잔 천천히 마시기';
+        return '기분 꿀꿀할 땐 이런 거 해 봐잉 🌤️\n\n- 좋아하는 노래 3곡 크게 듣기\n- 10분만 동네 한 바퀴 걷기\n- 따순 차 한 잔 천천히 마시기';
       }
-      return `"${question.slice(0, 30)}${question.length > 30 ? '…' : ''}"라고 하셨군요.\n\n지금은 **연습 모드**라서 정해진 답만 할 수 있어요. 내 서버(server.js)에 \`/api/chat\`이 생기면 진짜 AI가 답해 줄 거예요.`;
+      return `"${question.slice(0, 30)}${question.length > 30 ? '…' : ''}"라고 했구만잉.\n\n지금은 **연습 모드**라서 정해진 답만 할 수 있당께. 내 서버(server.js)를 켜믄 진짜 AI 도란이가 답해 줄 거여!`;
     }
 
     // ========================================
@@ -150,36 +191,62 @@
       check: 'M5 12l5 5L20 7',
       send: 'M12 19V5M5 12l7-7 7 7',
       refresh: 'M4 4v6h6M20 20v-6h-6M5 15a7 7 0 0 0 12 3M19 9A7 7 0 0 0 7 6',
-      chat: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
       x: 'M6 6l12 12M18 6L6 18',
     };
 
     function Icon({ name, className = 'w-5 h-5' }) {
       return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
           <path d={ICON_PATHS[name]} />
         </svg>
       );
     }
 
     function StopIcon({ className = 'w-3.5 h-3.5' }) {
-      return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" /></svg>;
+      return <svg viewBox="0 0 24 24" className={className} aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="4" fill="currentColor" /></svg>;
+    }
+
+    // 🌱 도란이 얼굴 (머리 위 새싹 + 노란 동그란 얼굴 + 볼터치)
+    //   mood: 'happy'(웃음) | 'sad'(시무룩)
+    function DoranFace({ size = 40, mood = 'happy', className = '' }) {
+      return (
+        <svg viewBox="0 0 64 64" width={size} height={size} className={`shrink-0 ${className}`} aria-hidden="true">
+          <g className="sprout">
+            <path d="M32 15 V8" stroke="#5FBF94" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M32 9 C26 3 20 6 21 10 C25 12 29 11 32 9 Z" fill="#8EDDBE" />
+            <path d="M32 9 C38 3 44 6 43 10 C39 12 35 11 32 9 Z" fill="#7BD3AF" />
+          </g>
+          <circle cx="32" cy="37" r="22" fill="#FFD86B" />
+          <path d="M14 42 A22 22 0 0 0 50 42 A22 14 0 0 1 14 42 Z" fill="#F7C94E" opacity=".55" />
+          <ellipse cx="19.5" cy="43" rx="5" ry="3.2" fill="#FF9EB5" opacity=".75" />
+          <ellipse cx="44.5" cy="43" rx="5" ry="3.2" fill="#FF9EB5" opacity=".75" />
+          <g className="eyes">
+            <ellipse cx="25" cy="35" rx="2.8" ry="3.4" fill="#3B2F4A" />
+            <ellipse cx="39" cy="35" rx="2.8" ry="3.4" fill="#3B2F4A" />
+            <circle cx="26" cy="33.8" r="1" fill="#fff" />
+            <circle cx="40" cy="33.8" r="1" fill="#fff" />
+          </g>
+          {mood === 'sad'
+            ? <path d="M27 46 Q32 41.5 37 46" stroke="#3B2F4A" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            : <path d="M27 42 Q32 48 37 42 Z" fill="#E9667F" stroke="#3B2F4A" strokeWidth="2.2" strokeLinejoin="round" />}
+        </svg>
+      );
     }
 
     function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, ...rest }) {
       const variants = {
-        primary: 'bg-slate-900 text-white hover:bg-slate-700',
-        secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100',
-        danger: 'bg-red-600 text-white hover:bg-red-700',
-        ghost: 'text-slate-600 hover:bg-slate-200/70',
+        primary: 'bg-gradient-to-r from-[#FF9AB5] to-[#FF7096] text-white shadow-[0_6px_16px_-6px_rgba(255,112,150,.7)] hover:brightness-105',
+        secondary: 'bg-white text-ink border-2 border-[#F4E6EE] hover:bg-[#FFF5F8]',
+        danger: 'bg-[#FF6B81] text-white hover:bg-[#F2546C]',
+        ghost: 'text-[#8C7A99] hover:bg-[#FFE9F0]',
       };
-      const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2 text-sm', lg: 'px-5 py-3 text-base' };
+      const sizes = { sm: 'px-3 py-1.5 text-sm', md: 'px-4 py-2.5 text-sm', lg: 'px-5 py-3 text-base' };
       return (
         <button
           type="button"
           disabled={disabled}
           onClick={onClick}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
+          className={`inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC2D3] disabled:opacity-40 disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${className}`}
           {...rest}
         >
           {children}
@@ -194,7 +261,7 @@
           onClick={onClick}
           aria-label={label}
           title={label}
-          className={`p-2 rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 ${className}`}
+          className={`p-2 rounded-full text-[#A897B4] hover:bg-[#FFE9F0] hover:text-coral transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC2D3] ${className}`}
           {...rest}
         >
           <Icon name={icon} className="w-4 h-4" />
@@ -204,11 +271,11 @@
 
     function Badge({ tone = 'gray', children }) {
       const tones = {
-        gray: 'bg-slate-100 text-slate-600',
-        green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-        amber: 'bg-amber-50 text-amber-700 ring-amber-200',
+        gray: 'bg-white text-[#8C7A99]',
+        mint: 'bg-[#E3F7EE] text-[#2E9E72]',
+        butter: 'bg-[#FFF3CC] text-[#B07D00]',
       };
-      return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ring-transparent ${tones[tone]}`}>{children}</span>;
+      return <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
     }
 
     function Modal({ isOpen, onClose, title, children, footer }) {
@@ -221,11 +288,12 @@
 
       if (!isOpen) return null;
       return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
-          <div role="dialog" aria-modal="true" aria-labelledby="modal-title" className="fade-in w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <h2 id="modal-title" className="text-lg font-semibold text-slate-900">{title}</h2>
-            <div className="mt-2 text-sm text-slate-600">{children}</div>
-            {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#3B2F4A]/30 backdrop-blur-sm" onClick={onClose}>
+          <div role="dialog" aria-modal="true" aria-labelledby="modal-title" className="pop w-full max-w-sm rounded-[28px] bg-white p-6 text-center shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <DoranFace size={64} mood="sad" className="mx-auto mb-2" />
+            <h2 id="modal-title" className="font-cute text-2xl text-ink">{title}</h2>
+            <div className="mt-2 text-sm text-[#7A6B86]">{children}</div>
+            {footer && <div className="mt-6 flex justify-center gap-2">{footer}</div>}
           </div>
         </div>
       );
@@ -234,13 +302,25 @@
     // ========================================
     // 🧩 Layout Components
     // ========================================
+    // 배경에 떠 있는 파스텔 방울
+    function BackgroundBlobs() {
+      return (
+        <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+          <div className="absolute -top-24 -left-20 w-80 h-80 rounded-full bg-[#FFD3E0] blur-3xl opacity-60" />
+          <div className="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-[#DCD0FF] blur-3xl opacity-50" />
+          <div className="absolute -bottom-28 left-1/3 w-80 h-80 rounded-full bg-[#FFEBB0] blur-3xl opacity-50" />
+        </div>
+      );
+    }
+
     function Logo() {
       return (
-        <div className="flex items-center gap-2">
-          <span className="grid place-items-center w-8 h-8 rounded-xl bg-emerald-600 text-white">
-            <Icon name="chat" className="w-4 h-4" />
-          </span>
-          <span className="font-bold text-slate-900">도란도란</span>
+        <div className="flex items-center gap-2.5">
+          <DoranFace size={40} />
+          <div className="leading-tight">
+            <p className="font-cute text-2xl text-ink">도란도란</p>
+            <p className="text-[11px] font-semibold text-lilac">전라도 친구 도란이</p>
+          </div>
         </div>
       );
     }
@@ -249,34 +329,34 @@
       const sorted = [...conversations].sort((a, b) => b.updatedAt - a.updatedAt);
       return (
         <>
-          {open && <div className="fixed inset-0 z-30 bg-black/30 md:hidden" onClick={onClose} aria-hidden="true" />}
+          {open && <div className="fixed inset-0 z-30 bg-[#3B2F4A]/25 md:hidden" onClick={onClose} aria-hidden="true" />}
           <aside
-            className={`fixed inset-y-0 left-0 z-40 w-72 flex flex-col bg-slate-50 border-r border-slate-200 transition-transform duration-200 md:static md:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}
+            className={`fixed inset-y-0 left-0 z-40 w-72 flex flex-col bg-white/80 backdrop-blur-xl border-r border-white shadow-[4px_0_30px_-18px_rgba(120,90,200,.5)] transition-transform duration-200 md:static md:translate-x-0 md:shadow-none md:bg-white/60 ${open ? 'translate-x-0' : '-translate-x-full'}`}
             aria-label="대화 목록"
           >
-            <div className="flex items-center justify-between px-4 h-14">
+            <div className="flex items-center justify-between px-4 pt-4 pb-3">
               <Logo />
               <IconButton icon="x" label="목록 닫기" onClick={onClose} className="md:hidden" />
             </div>
-            <div className="px-3">
-              <Button variant="secondary" onClick={onNew} className="w-full justify-start">
+            <div className="px-4">
+              <Button onClick={onNew} className="w-full">
                 <Icon name="plus" className="w-4 h-4" /> 새 대화
               </Button>
             </div>
             <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-              <p className="px-2 pb-1 text-xs font-medium text-slate-400">최근 대화</p>
+              <p className="px-3 pb-1 font-cute text-sm text-[#B3A3BF]">우리 수다 목록</p>
               {sorted.map((c) => (
                 <div
                   key={c.id}
-                  className={`group flex items-center rounded-xl ${c.id === activeId ? 'bg-slate-200/80' : 'hover:bg-slate-200/50'}`}
+                  className={`group flex items-center rounded-2xl transition-colors ${c.id === activeId ? 'bg-blush' : 'hover:bg-white'}`}
                 >
                   <button
                     type="button"
                     onClick={() => onSelect(c.id)}
                     aria-current={c.id === activeId ? 'page' : undefined}
-                    className="flex-1 min-w-0 text-left px-3 py-2 text-sm text-slate-700 truncate focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 rounded-xl"
+                    className={`flex-1 min-w-0 text-left px-3 py-2.5 text-sm truncate rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[#FFC2D3] ${c.id === activeId ? 'text-[#E0507A] font-semibold' : 'text-[#6E5F7A]'}`}
                   >
-                    {c.title}
+                    💬 {c.title}
                   </button>
                   <IconButton
                     icon="trash"
@@ -287,7 +367,7 @@
                 </div>
               ))}
             </nav>
-            <p className="px-4 py-3 text-xs text-slate-400 border-t border-slate-200">대화는 이 브라우저에만 저장돼요.</p>
+            <p className="px-4 py-3 text-xs text-[#B3A3BF] border-t border-[#F6EEF3]">🔒 대화는 이 브라우저에만 저장돼요.</p>
           </aside>
         </>
       );
@@ -295,15 +375,16 @@
 
     function ChatHeader({ title, mode, onMenu }) {
       return (
-        <header className="flex items-center gap-2 h-14 px-3 sm:px-5 border-b border-slate-100">
+        <header className="flex items-center gap-2 h-16 px-3 sm:px-6 bg-white/50 backdrop-blur-xl border-b border-white">
           <IconButton icon="menu" label="대화 목록 열기" onClick={onMenu} className="md:hidden" />
+          <DoranFace size={30} className="md:hidden" />
           <div className="flex-1 min-w-0">
             {/* 휴대폰에서는 왼쪽 목록이 접혀 있으니 여기에 서비스 이름을 보여 준다 */}
-            <p className="md:hidden text-xs font-bold text-emerald-700">도란도란</p>
-            <h1 className="truncate font-semibold text-slate-800">{title}</h1>
+            <p className="md:hidden font-cute text-sm text-coral leading-none">도란도란</p>
+            <h1 className="truncate font-semibold text-ink">{title}</h1>
           </div>
-          {mode === 'server' && <Badge tone="green"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />서버 연결됨</Badge>}
-          {mode === 'practice' && <Badge tone="amber"><span className="w-1.5 h-1.5 rounded-full bg-amber-500" />연습 모드</Badge>}
+          {mode === 'server' && <Badge tone="mint"><span className="w-1.5 h-1.5 rounded-full bg-[#3CC48D]" />서버 연결됨</Badge>}
+          {mode === 'practice' && <Badge tone="butter"><span className="w-1.5 h-1.5 rounded-full bg-[#F0B400]" />연습 모드</Badge>}
         </header>
       );
     }
@@ -311,14 +392,6 @@
     // ========================================
     // 💬 Chat Components
     // ========================================
-    function Avatar() {
-      return (
-        <span className="shrink-0 grid place-items-center w-8 h-8 rounded-full bg-emerald-600 text-white">
-          <Icon name="chat" className="w-4 h-4" />
-        </span>
-      );
-    }
-
     function CopyButton({ text }) {
       const [copied, setCopied] = useState(false);
       const copy = async () => {
@@ -331,11 +404,24 @@
       return <IconButton icon={copied ? 'check' : 'copy'} label={copied ? '복사했어요' : '복사'} onClick={copy} />;
     }
 
+    // 도란이 쪽 말풍선 틀 (얼굴 + 이름 + 흰 말풍선)
+    function DoranRow({ mood, children }) {
+      return (
+        <div className="pop flex gap-2.5 sm:gap-3 items-start">
+          <DoranFace size={42} mood={mood} className="mt-4" />
+          <div className="flex-1 min-w-0 max-w-[88%] sm:max-w-[80%]">
+            <p className="font-cute text-sm text-lilac mb-1 ml-1">도란이</p>
+            {children}
+          </div>
+        </div>
+      );
+    }
+
     function MessageBubble({ message, onRetry }) {
       if (message.role === 'user') {
         return (
-          <div className="fade-in flex justify-end">
-            <div className="max-w-[85%] sm:max-w-[75%] rounded-3xl bg-slate-100 px-4 py-2.5 text-slate-800 whitespace-pre-wrap break-words">
+          <div className="pop flex justify-end">
+            <div className="max-w-[85%] sm:max-w-[72%] rounded-[22px] rounded-br-md bg-gradient-to-br from-[#FF9AB5] to-[#FF7096] px-4 py-2.5 text-white shadow-[0_8px_18px_-8px_rgba(255,112,150,.8)] whitespace-pre-wrap break-words">
               {message.content}
             </div>
           </div>
@@ -344,44 +430,45 @@
 
       if (message.error) {
         return (
-          <div className="fade-in flex gap-3">
-            <Avatar />
-            <div className="flex-1 min-w-0 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              <p>⚠️ {message.content}</p>
+          <DoranRow mood="sad">
+            <div className="rounded-[22px] rounded-tl-md border-2 border-[#FFD0D6] bg-[#FFF3F5] px-4 py-3 text-sm text-[#D8435E]">
+              <p>앗, 문제가 생겼어요 🥲 {message.content}</p>
               {onRetry && (
                 <Button variant="secondary" size="sm" onClick={onRetry} className="mt-3">
                   <Icon name="refresh" className="w-4 h-4" /> 다시 시도
                 </Button>
               )}
             </div>
-          </div>
+          </DoranRow>
         );
       }
 
       return (
-        <div className="fade-in flex gap-3">
-          <Avatar />
-          <div className="flex-1 min-w-0">
+        <DoranRow>
+          <div className="rounded-[22px] rounded-tl-md bg-white px-5 py-3.5 border border-[#F3ECFF] shadow-[0_10px_26px_-14px_rgba(120,90,200,.45)]">
             <div
-              className="prose prose-slate max-w-none prose-p:my-2 prose-pre:bg-slate-900 prose-pre:rounded-xl prose-code:before:content-none prose-code:after:content-none"
+              className="prose prose-slate max-w-none text-ink prose-p:my-1.5 prose-strong:text-[#E0507A] prose-li:my-0.5 prose-pre:bg-[#2F2640] prose-pre:rounded-2xl prose-code:text-[#7B56D9] prose-code:before:content-none prose-code:after:content-none prose-blockquote:border-l-[#FFB3C7] prose-blockquote:text-[#7A6B86] prose-th:bg-[#FFF5F8]"
               dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }}
             />
-            <div className="mt-1 -ml-2">
-              <CopyButton text={message.content} />
-            </div>
           </div>
-        </div>
+          <div className="mt-0.5 ml-1">
+            <CopyButton text={message.content} />
+          </div>
+        </DoranRow>
       );
     }
 
     function TypingIndicator() {
       return (
-        <div className="fade-in flex gap-3 items-center" aria-label="답장을 쓰는 중">
-          <Avatar />
-          <div className="flex gap-1">
-            <span className="dot w-2 h-2 rounded-full bg-slate-400" />
-            <span className="dot w-2 h-2 rounded-full bg-slate-400" />
-            <span className="dot w-2 h-2 rounded-full bg-slate-400" />
+        <div className="pop flex gap-2.5 sm:gap-3 items-end" aria-label="도란이가 답장을 쓰는 중">
+          <DoranFace size={42} className="bob" />
+          <div className="rounded-[22px] rounded-bl-md bg-white px-4 py-3 border border-[#F3ECFF] shadow-[0_10px_26px_-14px_rgba(120,90,200,.45)] flex items-center gap-2">
+            <span className="flex gap-1.5">
+              <span className="hop w-2.5 h-2.5 rounded-full bg-[#FF9AB5]" />
+              <span className="hop w-2.5 h-2.5 rounded-full bg-[#FFD86B]" />
+              <span className="hop w-2.5 h-2.5 rounded-full bg-[#B9A3F5]" />
+            </span>
+            <span className="font-cute text-sm text-[#A897B4]">도란이가 쓰는 중…</span>
           </div>
         </div>
       );
@@ -389,22 +476,24 @@
 
     function EmptyState({ onPick }) {
       return (
-        <div className="h-full flex flex-col items-center justify-center px-4 py-10">
-          <span className="grid place-items-center w-12 h-12 rounded-2xl bg-emerald-600 text-white mb-4">
-            <Icon name="chat" className="w-6 h-6" />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">무엇을 도와드릴까요?</h2>
-          <p className="mt-2 text-slate-500">아래에서 골라도 되고, 직접 물어봐도 돼요.</p>
+        <div className="min-h-full flex flex-col items-center justify-center px-4 py-10">
+          <DoranFace size={112} className="bob drop-shadow-[0_12px_14px_rgba(240,180,0,.25)]" />
+          <h2 className="mt-4 font-cute text-4xl sm:text-5xl text-ink">뭣이 궁금허냐잉?</h2>
+          <p className="mt-2 text-[#8C7A99] text-center">도란이한테 뭐든 물어봐! 사투리로 다 답해 줄랑께 😆</p>
           <div className="mt-8 grid w-full max-w-2xl grid-cols-1 sm:grid-cols-2 gap-3">
-            {SUGGESTIONS.map((s) => (
+            {SUGGESTIONS.map((s, i) => (
               <button
                 key={s.title}
                 type="button"
                 onClick={() => onPick(s.prompt)}
-                className="text-left rounded-2xl border border-slate-200 px-4 py-3 hover:bg-slate-50 hover:border-slate-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
+                style={{ animationDelay: `${i * 70}ms` }}
+                className={`pop text-left flex items-center gap-3 rounded-3xl ${s.bg} px-4 py-3.5 ring-2 ring-transparent ${s.ring} hover:-translate-y-1 hover:shadow-lg transition-all focus:outline-none focus-visible:ring-[#FF9AB5]`}
               >
-                <p className="font-medium text-slate-800">{s.title}</p>
-                <p className="mt-0.5 text-sm text-slate-500 truncate">{s.prompt}</p>
+                <span className="grid place-items-center w-11 h-11 rounded-2xl bg-white text-2xl shadow-sm">{s.emoji}</span>
+                <span className="min-w-0">
+                  <span className="block font-cute text-lg text-ink">{s.title}</span>
+                  <span className="block text-sm text-[#8C7A99] truncate">{s.prompt}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -439,7 +528,7 @@
       };
 
       return (
-        <div className="flex items-end gap-2 rounded-3xl border border-slate-200 bg-white px-3 py-2 shadow-sm focus-within:border-slate-400 transition-colors">
+        <div className="flex items-end gap-2 rounded-[28px] border-2 border-[#FFD3E0] bg-white px-3 py-2 shadow-[0_12px_30px_-16px_rgba(255,112,150,.6)] focus-within:border-[#FF9AB5] transition-colors">
           <label htmlFor="composer" className="sr-only">메시지 입력</label>
           <textarea
             id="composer"
@@ -448,15 +537,15 @@
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="무엇이든 물어보세요"
-            className="flex-1 resize-none bg-transparent px-2 py-2 text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            placeholder="도란이한테 말 걸어 봐잉 💬"
+            className="flex-1 resize-none bg-transparent px-2 py-2 text-ink placeholder:text-[#C3B5CC] focus:outline-none"
           />
           {busy ? (
             <button
               type="button"
               onClick={onStop}
               aria-label="답장 멈추기"
-              className="grid place-items-center w-9 h-9 mb-0.5 rounded-full bg-slate-900 text-white hover:bg-slate-700"
+              className="grid place-items-center w-10 h-10 mb-0.5 rounded-full bg-ink text-white hover:scale-110 active:scale-95 transition-transform"
             >
               <StopIcon />
             </button>
@@ -466,7 +555,7 @@
               onClick={submit}
               disabled={!text.trim()}
               aria-label="보내기"
-              className="grid place-items-center w-9 h-9 mb-0.5 rounded-full bg-slate-900 text-white hover:bg-slate-700 disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed"
+              className="grid place-items-center w-10 h-10 mb-0.5 rounded-full bg-gradient-to-br from-[#FF9AB5] to-[#FF7096] text-white shadow-[0_6px_14px_-4px_rgba(255,112,150,.8)] hover:scale-110 active:scale-95 transition-transform disabled:from-[#F6E9EF] disabled:to-[#F6E9EF] disabled:text-[#CDB9C6] disabled:shadow-none disabled:hover:scale-100 disabled:cursor-not-allowed"
             >
               <Icon name="send" className="w-4 h-4" />
             </button>
@@ -590,7 +679,8 @@
       const lastIndex = active.messages.length - 1;
 
       return (
-        <div className="h-[100dvh] flex bg-white text-slate-800">
+        <div className="h-[100dvh] flex">
+          <BackgroundBlobs />
           <Sidebar
             conversations={state.conversations}
             activeId={active.id}
@@ -608,7 +698,7 @@
               {active.messages.length === 0 && busyId !== active.id ? (
                 <EmptyState onPick={send} />
               ) : (
-                <div className="max-w-3xl mx-auto px-4 py-6 space-y-6" role="log" aria-live="polite">
+                <div className="max-w-3xl mx-auto px-3 sm:px-4 py-6 space-y-5" role="log" aria-live="polite">
                   {active.messages.map((m, i) => (
                     <MessageBubble key={m.id} message={m} onRetry={i === lastIndex && !busy ? retry : null} />
                   ))}
@@ -621,8 +711,8 @@
             <div className="px-3 sm:px-4 pb-4 pt-2">
               <div className="max-w-3xl mx-auto">
                 <Composer busy={busy} onSend={send} onStop={stop} />
-                <p className="mt-2 text-center text-xs text-slate-400">
-                  Enter 로 보내고 Shift+Enter 로 줄을 바꿔요. AI 답장은 틀릴 수 있어요.
+                <p className="mt-2 text-center text-xs text-[#B3A3BF]">
+                  Enter로 보내고 Shift+Enter로 줄 바꿈 · 도란이도 가끔 틀릴 수 있당께 🌱
                 </p>
               </div>
             </div>
@@ -631,15 +721,15 @@
           <Modal
             isOpen={deleteTarget !== null}
             onClose={closeModal}
-            title="대화를 지울까요?"
+            title="이 대화 지울까잉?"
             footer={
               <>
-                <Button variant="secondary" onClick={closeModal}>취소</Button>
+                <Button variant="secondary" onClick={closeModal}>안 지울래</Button>
                 <Button variant="danger" onClick={confirmDelete}>지우기</Button>
               </>
             }
           >
-            '{deleteTarget?.title}' 대화가 사라지고 되살릴 수 없어요.
+            '{deleteTarget?.title}' 대화가 사라지고 되살릴 수 없당께.
           </Modal>
         </div>
       );
