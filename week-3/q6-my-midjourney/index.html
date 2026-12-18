@@ -589,10 +589,13 @@
       return new Promise((resolve) => { artQueue.push({ item, key, resolve }); pumpArt(); });
     }
 
+    // 서버 그림(item.url)은 그대로 쓰고, 연습 모드 그림만 캔버스로 그린다
     function useArt(item) {
-      const key = artKey(item);
-      const [state, setState] = useState(() => ({ key, url: artCache.get(key) || null, failed: false }));
+      const remote = !!(item.url || item.pending);
+      const key = remote ? `remote|${item.id}` : artKey(item);
+      const [state, setState] = useState(() => ({ key, url: remote ? null : artCache.get(key) || null, failed: false }));
       useEffect(() => {
+        if (remote) return;
         let alive = true;
         const cached = artCache.get(key);
         if (cached) { setState({ key, url: cached, failed: false }); return; }
@@ -600,6 +603,7 @@
         requestArt(item).then((url) => { if (alive) setState({ key, url, failed: !url }); });
         return () => { alive = false; };
       }, [key]);
+      if (remote) return { url: item.url || null, failed: false };
       return state.key === key ? state : { url: null, failed: false };
     }
 
@@ -797,7 +801,14 @@
       '픽셀 아트로 그린 눈 덮인 산맥 --ar 16:9',
     ];
 
-    function PromptBar({ value, onChange, aspect, onAspect, onSubmit, error, activeJobs, inputRef }) {
+    const COUNT_OPTIONS = [1, 2, 4];
+    const MODE_HINT = {
+      checking: '서버 확인 중…',
+      server: 'AI가 진짜로 그려요 · 10~30초 걸려요',
+      demo: '연습 모드 · 서버 없이 브라우저가 그려요',
+    };
+
+    function PromptBar({ value, onChange, aspect, onAspect, count, onCount, mode, onSubmit, error, activeJobs, inputRef }) {
       return (
         <form onSubmit={onSubmit} className="w-full" aria-label="그림 만들기">
           <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-zinc-900/80 p-2 pl-4 shadow-2xl shadow-black/40 backdrop-blur-xl transition focus-within:border-violet-400/50 focus-within:ring-4 focus-within:ring-violet-500/10">
@@ -815,12 +826,14 @@
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <SegmentedControl ariaLabel="그림 비율" value={aspect} onChange={onAspect}
               options={Object.keys(ASPECTS).map((k) => ({ value: k, label: ASPECTS[k].label }))} />
+            <SegmentedControl ariaLabel="한 번에 그릴 장수" value={count} onChange={onCount}
+              options={COUNT_OPTIONS.map((n) => ({ value: n, label: `${n}장` }))} />
             {activeJobs > 0 && (
               <Badge tone="violet" className="animate-pulse">
                 <Icon name="sparkle" className="h-3 w-3" /> 그리는 중 {activeJobs}
               </Badge>
             )}
-            <p id="prompt-hint" className="ml-auto hidden text-xs text-zinc-500 sm:block">Enter 로 바로 그려요 · 한 번에 4장</p>
+            <p id="prompt-hint" className="ml-auto hidden text-xs text-zinc-500 sm:block">Enter 로 바로 그려요 · {MODE_HINT[mode]}</p>
           </div>
           {error && <p id="prompt-error" role="alert" className="mt-2 text-sm text-rose-300">{error}</p>}
         </form>
@@ -890,7 +903,7 @@
             <Icon name="image" className="h-7 w-7" />
           </div>
           <h2 className="mt-4 text-lg font-bold text-white">첫 그림을 그려 볼까요?</h2>
-          <p className="mt-1 text-sm text-zinc-400">위 입력창에 장면을 적고 <b className="text-zinc-200">Imagine</b> 을 누르면 4장이 한 번에 그려져요.</p>
+          <p className="mt-1 text-sm text-zinc-400">위 입력창에 장면을 적고 <b className="text-zinc-200">Imagine</b> 을 누르면 고른 장수만큼 그려져요.</p>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             {EXAMPLES.map((ex) => (
               <button key={ex} type="button" onClick={() => onPick(ex)}
@@ -917,7 +930,7 @@
         return () => window.removeEventListener('keydown', onKey);
       }, [onPrev, onNext]);
 
-      const fileName = `${SERVICE_NAME}_${item.prompt.slice(0, 24).replace(/[\\/:*?"<>|\s]+/g, '_')}_${item.seed}.jpg`;
+      const fileName = `${SERVICE_NAME}_${item.prompt.slice(0, 24).replace(/[\\/:*?"<>|\s]+/g, '_')}_${item.seed ?? item.id.slice(0, 8)}.jpg`;
       const created = new Date(item.createdAt).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
       return (
@@ -942,7 +955,7 @@
             </div>
             <div className="flex flex-wrap gap-2">
               <Badge>비율 {item.aspect}</Badge>
-              <Badge>시드 #{item.seed}</Badge>
+              {item.seed !== undefined ? <Badge>연습 모드 · 시드 #{item.seed}</Badge> : <Badge tone="violet">{item.model || 'AI'}</Badge>}
               <Badge>{created}</Badge>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -984,8 +997,11 @@
     // 📄 Page Components
     // ========================================
 
-    const STORAGE_KEY = 'kkumgyeol.gallery.v1';
-    const MAX_ACTIVE_JOBS = 3;
+    // 서버 주소는 항상 상대 경로 (localhost 를 박아 두지 않는다)
+    const API_BASE = '/api';
+    const STORAGE_KEY = 'kkumgyeol.gallery.v1'; // 연습 모드 그림 목록
+    const LIKES_KEY = 'kkumgyeol.likes.v1';     // 서버 모드 좋아요 (서버는 좋아요를 모르니 브라우저에 둔다)
+    const MAX_ACTIVE_JOBS = { server: 2, demo: 3 }; // 서버도 동시에 2개까지만 받는다
 
     function loadItems() {
       try {
@@ -994,6 +1010,33 @@
       } catch {
         return [];
       }
+    }
+
+    function loadLikes() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(LIKES_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch {
+        return new Set();
+      }
+    }
+
+    // 서버 API 부르기: 성공이면 { success, data } 를, 실패면 서버가 보낸 한국어 안내로 Error 를 던진다
+    async function api(pathname, options = {}) {
+      let res;
+      try {
+        res = await fetch(`${API_BASE}${pathname}`, {
+          ...options,
+          headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        });
+      } catch {
+        throw new Error('서버와 연결하지 못했어요. 서버가 켜져 있는지 확인해 주세요.');
+      }
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || !body.success) {
+        throw new Error((body && body.message) || `서버 응답이 올바르지 않아요 (${res.status}).`);
+      }
+      return body;
     }
 
     function parsePrompt(raw, fallbackAspect) {
@@ -1005,24 +1048,51 @@
     }
 
     function StudioPage() {
-      const [items, setItems] = useState(loadItems);
+      // mode: checking(서버 확인 중) → server(진짜 AI) 또는 demo(서버 없이 연습 모드)
+      const [mode, setMode] = useState('checking');
+      const [items, setItems] = useState([]);
       const [progress, setProgress] = useState({});
       const [prompt, setPrompt] = useState('');
       const [aspect, setAspect] = useState('1:1');
+      const [count, setCount] = useState(1);
       const [error, setError] = useState('');
       const [filter, setFilter] = useState('all');
       const [query, setQuery] = useState('');
       const [density, setDensity] = useState('sm');
       const [selectedId, setSelectedId] = useState(null);
       const inputRef = useRef(null);
+      const serverJobs = useRef(new Set()); // 서버에 그림을 부탁해 둔 작업들
 
-      // 갤러리 저장 (그림 자체가 아니라 프롬프트·시드만 저장 → 다시 열면 똑같이 다시 그린다)
+      // 처음 열 때: 서버 갤러리를 불러 본다. 서버가 없으면(GitHub Pages 등) 연습 모드로 연다
       useEffect(() => {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
-        catch (e) { console.warn('갤러리를 저장하지 못했어요', e); }
-      }, [items]);
+        let alive = true;
+        api('/gallery')
+          .then((body) => {
+            if (!alive) return;
+            const likes = loadLikes();
+            setItems(body.data.map((d) => ({ ...d, liked: likes.has(d.id) })));
+            setMode('server');
+          })
+          .catch(() => {
+            if (!alive) return;
+            setItems(loadItems());
+            setCount(4);
+            setMode('demo');
+          });
+        return () => { alive = false; };
+      }, []);
 
-      // 생성 진행률 올리기
+      // 저장: 연습 모드는 그림 목록을, 서버 모드는 좋아요만 브라우저에 남긴다
+      useEffect(() => {
+        try {
+          if (mode === 'demo') localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          if (mode === 'server') {
+            localStorage.setItem(LIKES_KEY, JSON.stringify(items.filter((it) => it.liked && !it.pending).map((it) => it.id)));
+          }
+        } catch (e) { console.warn('브라우저에 저장하지 못했어요', e); }
+      }, [items, mode]);
+
+      // 진행률: 연습 모드는 100%까지 채우고, 서버 모드는 응답이 올 때까지 95% 쪽으로 천천히 다가간다
       const activeJobs = Object.keys(progress).length;
       useEffect(() => {
         if (activeJobs === 0) return;
@@ -1030,8 +1100,12 @@
           setProgress((prev) => {
             const next = {};
             for (const [k, v] of Object.entries(prev)) {
-              const nv = v + 1.5 + Math.random() * 4.5;
-              if (nv < 100) next[k] = nv;
+              if (serverJobs.current.has(k)) {
+                next[k] = v + (95 - v) * 0.035;
+              } else {
+                const nv = v + 1.5 + Math.random() * 4.5;
+                if (nv < 100) next[k] = nv;
+              }
             }
             return next;
           });
@@ -1039,28 +1113,66 @@
         return () => clearInterval(id);
       }, [activeJobs > 0]);
 
-      const imagine = useCallback((raw, aspectChoice) => {
+      const imagine = useCallback((raw, aspectChoice, howMany) => {
+        if (mode === 'checking') { setError('서버를 확인하는 중이에요. 잠깐 뒤에 다시 눌러 주세요.'); return false; }
         const { prompt: clean, aspect: asp, badAspect } = parsePrompt(raw, aspectChoice);
         if (badAspect) { setError(`${badAspect} 비율은 아직 없어요. 1:1, 3:4, 16:9, 9:16 중에서 골라 주세요.`); return false; }
         if (!clean) { setError('어떤 그림을 원하는지 먼저 적어 주세요.'); return false; }
-        if (Object.keys(progress).length >= MAX_ACTIVE_JOBS) { setError(`한 번에 ${MAX_ACTIVE_JOBS}개까지만 그릴 수 있어요. 잠깐만 기다려 주세요!`); return false; }
+        const limit = MAX_ACTIVE_JOBS[mode];
+        if (Object.keys(progress).length >= limit) { setError(`한 번에 ${limit}개까지만 그릴 수 있어요. 잠깐만 기다려 주세요!`); return false; }
+
         const jobId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-        const baseSeed = Math.floor(Math.random() * 1e9);
         const now = Date.now();
-        const fresh = [0, 1, 2, 3].map((i) => ({
-          id: `${jobId}-${i}`, jobId, prompt: clean, aspect: asp, seed: (baseSeed + i * 7919) >>> 0, createdAt: now, liked: false,
-        }));
-        setItems((prev) => [...fresh, ...prev]);
-        setProgress((prev) => ({ ...prev, [jobId]: 0 }));
-        fresh.forEach(requestArt);
         setError('');
+
+        if (mode === 'demo') {
+          const baseSeed = Math.floor(Math.random() * 1e9);
+          const fresh = Array.from({ length: howMany }, (_, i) => ({
+            id: `${jobId}-${i}`, jobId, prompt: clean, aspect: asp, seed: (baseSeed + i * 7919) >>> 0, createdAt: now, liked: false,
+          }));
+          setItems((prev) => [...fresh, ...prev]);
+          setProgress((prev) => ({ ...prev, [jobId]: 0 }));
+          fresh.forEach(requestArt);
+          return true;
+        }
+
+        // 서버 모드: 자리(빈 칸)를 먼저 깔고, 서버가 그림을 보내 주면 그 자리를 진짜 그림으로 바꾼다
+        const placeholders = Array.from({ length: howMany }, (_, i) => ({
+          id: `${jobId}-${i}`, jobId, prompt: clean, aspect: asp, createdAt: now, pending: true, liked: false,
+        }));
+        serverJobs.current.add(jobId);
+        setItems((prev) => [...placeholders, ...prev]);
+        setProgress((prev) => ({ ...prev, [jobId]: 0 }));
+
+        api('/imagine', { method: 'POST', body: JSON.stringify({ prompt: clean, aspect: asp, count: howMany }) })
+          .then((body) => {
+            const made = body.data.map((d) => ({ ...d, liked: false }));
+            setItems((prev) => {
+              const idx = prev.findIndex((it) => it.jobId === jobId);
+              const rest = prev.filter((it) => it.jobId !== jobId);
+              if (idx < 0) return [...made, ...rest];
+              return [...rest.slice(0, idx), ...made, ...rest.slice(idx)];
+            });
+          })
+          .catch((e) => {
+            setItems((prev) => prev.filter((it) => it.jobId !== jobId));
+            setError(e.message);
+          })
+          .finally(() => {
+            serverJobs.current.delete(jobId);
+            setProgress((prev) => {
+              const next = { ...prev };
+              delete next[jobId];
+              return next;
+            });
+          });
         return true;
-      }, [progress]);
+      }, [progress, mode]);
 
       const handleSubmit = (e) => {
         e.preventDefault();
         const raw = inputRef.current ? inputRef.current.value : prompt;
-        if (imagine(raw, aspect)) {
+        if (imagine(raw, aspect, count)) {
           setPrompt('');
           setFilter('all');
           setQuery('');
@@ -1077,7 +1189,7 @@
         return items.filter((it) => (filter === 'liked' ? it.liked : true) && (!q || it.prompt.toLowerCase().includes(q)));
       }, [items, filter, query]);
 
-      const openable = useMemo(() => visible.filter((it) => progress[it.jobId] === undefined), [visible, progress]);
+      const openable = useMemo(() => visible.filter((it) => !it.pending && progress[it.jobId] === undefined), [visible, progress]);
       const selIndex = openable.findIndex((it) => it.id === selectedId);
       const selected = selIndex >= 0 ? openable[selIndex] : null;
 
@@ -1088,15 +1200,24 @@
       const deleteItem = (id) => {
         const idx = openable.findIndex((it) => it.id === id);
         const neighbor = openable[idx + 1] || openable[idx - 1];
+        const removed = items.find((it) => it.id === id);
         setItems((prev) => prev.filter((it) => it.id !== id));
         setSelectedId(neighbor ? neighbor.id : null);
+        if (mode === 'server' && removed) {
+          api(`/images/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch((e) => {
+            // 서버에서 못 지웠으면 다시 갤러리에 돌려놓는다
+            setItems((prev) => (prev.some((it) => it.id === id) ? prev
+              : [removed, ...prev].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))));
+            setError(e.message);
+          });
+        }
       };
 
       const variation = (item) => {
         setSelectedId(null);
         setFilter('all');
         setQuery('');
-        imagine(item.prompt, item.aspect);
+        imagine(item.prompt, item.aspect, count);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
@@ -1115,18 +1236,19 @@
         inputRef.current?.focus();
       };
 
-      const likedCount = items.filter((it) => it.liked).length;
-      const todayCount = items.filter((it) => new Date(it.createdAt).toDateString() === new Date().toDateString()).length;
+      const doneItems = items.filter((it) => !it.pending);
+      const likedCount = doneItems.filter((it) => it.liked).length;
+      const todayCount = doneItems.filter((it) => new Date(it.createdAt).toDateString() === new Date().toDateString()).length;
       const gridCols = density === 'sm'
         ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5'
         : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3';
 
       let emptyKind = null;
-      if (visible.length === 0) emptyKind = query.trim() ? 'search' : filter === 'liked' ? 'liked' : 'first';
+      if (mode !== 'checking' && visible.length === 0) emptyKind = query.trim() ? 'search' : filter === 'liked' ? 'liked' : 'first';
 
       return (
         <div className="flex min-h-screen">
-          <Sidebar filter={filter} onFilter={setFilter} total={items.length} liked={likedCount} todayCount={todayCount} />
+          <Sidebar filter={filter} onFilter={setFilter} total={doneItems.length} liked={likedCount} todayCount={todayCount} />
 
           <div className="min-w-0 flex-1">
             <MobileHeader filter={filter} onFilter={setFilter} />
@@ -1134,7 +1256,8 @@
             {/* 상단 프롬프트 영역 */}
             <div className="sticky top-0 z-30 border-b border-white/[0.06] bg-zinc-950/75 px-4 pb-4 pt-5 backdrop-blur-xl sm:px-8">
               <div className="mx-auto max-w-4xl">
-                <PromptBar value={prompt} onChange={(v) => { setPrompt(v); if (error) setError(''); }} aspect={aspect} onAspect={setAspect}
+                <PromptBar value={prompt} onChange={(v) => { setPrompt(v); if (error) setError(''); }}
+                  aspect={aspect} onAspect={setAspect} count={count} onCount={setCount} mode={mode}
                   onSubmit={handleSubmit} error={error} activeJobs={activeJobs} inputRef={inputRef} />
               </div>
             </div>
@@ -1144,7 +1267,9 @@
               <div className="mb-5 flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold text-white">{filter === 'liked' ? '좋아요한 그림' : '갤러리'}</h1>
-                  <Badge tone="pink">{visible.length}장</Badge>
+                  <Badge tone="pink">{visible.filter((it) => !it.pending).length}장</Badge>
+                  {mode === 'server' && <Badge tone="violet">AI 서버 연결됨</Badge>}
+                  {mode === 'demo' && <Badge>연습 모드</Badge>}
                 </div>
                 <div className="ml-auto flex items-center gap-2">
                   <Input label="갤러리 검색" hideLabel icon="search" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -1154,7 +1279,11 @@
                 </div>
               </div>
 
-              {emptyKind ? (
+              {mode === 'checking' ? (
+                <div className={`grid gap-3 ${gridCols}`} aria-busy="true" aria-label="갤러리 불러오는 중">
+                  {Array.from({ length: 8 }, (_, i) => <div key={i} className="shimmer aspect-square rounded-xl" />)}
+                </div>
+              ) : emptyKind ? (
                 <EmptyState kind={emptyKind} query={query} onPick={pickExample} />
               ) : (
                 <section aria-label="만든 그림 목록" className={`grid gap-3 ${gridCols}`}>
