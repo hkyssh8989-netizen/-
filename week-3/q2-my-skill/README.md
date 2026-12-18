@@ -73,6 +73,7 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 | [`영어공부/`](%EC%98%81%EC%96%B4%EA%B3%B5%EB%B6%80) | 스킬로 공부한 기록: `공부기록.md`(배운 패턴 목록), `2026-12-17.md`(그날 공부 내용) |
 | [`결과물캡처/`](%EA%B2%B0%EA%B3%BC%EB%AC%BC%EC%BA%A1%EC%B2%98) | 내 스킬로 만든 결과물 스크린샷 2장 |
 | [`대화캡처/`](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98) | 스킬을 만들며 Claude Code와 나눈 대화 캡처 4장 |
+| [`다른수강생스킬/`](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC) | 다른 수강생 스킬(skill-frame)을 설치해서 만든 결과물 |
 | [`korean-pattern-english/references/patterns.md`](korean-pattern-english/references/patterns.md) | 쓰임별 한국어 → 영어 패턴 목록 40개 (★ 기본 패턴 표시) |
 
 ## 만든 방법
@@ -99,3 +100,13 @@ https://github.com/hkyssh8989-netizen/- 저장소의 week-3/q2-my-skill/korean-p
 | [대화캡처-4](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-4.png) | 공부기록에서 날짜 누르면 그날 페이지로 | "링크를 눌르면 그날 공부했던 page로 넘어가는게 추가됐으면 좋겠어" |
 
 ![스킬 만들기 대화 1: skill-creator로 스킬 만들기](%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98/%EB%8C%80%ED%99%94%EC%BA%A1%EC%B2%98-1.png)
+
+## 🤝 다른 수강생 스킬 써 보기
+
+다른 수강생이 만든 **[skill-frame](https://github.com/sinnamcar/AI-Study/tree/main/week-3/과제/q2-my-skill/skill-frame)** 스킬을 설치해서 써 봤어요. 사진 여러 장을 한 장으로 모아 벽에 걸린 액자처럼 꾸며 주는 스킬이에요.
+
+- 설치: 스킬 내용을 먼저 읽고 안전한지 확인한 뒤 `.claude/skills/skill-frame/`에 넣었어요.
+- 써 본 것: 퀘스트 1 드라마의 보리 장면 4장을 나무 액자에 넣고, 금색 명판에 드라마 제목을 넣었어요.
+- 한 줄 후기: 드라마 장면이 진짜 벽에 건 액자처럼 나와서 좋아요! 사진이 4장 이상이면 열 수(`-Columns 2`)를 정해 줘야 오류가 나지 않아요.
+
+![다른 수강생 스킬 결과: 보리 장면 4장 나무 액자](%EB%8B%A4%EB%A5%B8%EC%88%98%EA%B0%95%EC%83%9D%EC%8A%A4%ED%82%AC/%EC%95%A1%EC%9E%90-%EB%B3%B4%EB%A6%AC%EC%9E%A5%EB%A9%B4.png)
