@@ -1,0 +1,92 @@
+[
+  {
+    "id": "showcase-01",
+    "prompt": "친구들과 여행",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:05:34.827Z",
+    "url": "gallery/01.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-02",
+    "prompt": "선생님과 제자",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:05:28.165Z",
+    "url": "gallery/02.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-03",
+    "prompt": "사랑하는 연인",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:04:52.434Z",
+    "url": "gallery/03.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-04",
+    "prompt": "아이와 엄마",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:04:27.573Z",
+    "url": "gallery/04.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-05",
+    "prompt": "아이와 엄마",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:04:27.573Z",
+    "url": "gallery/05.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-06",
+    "prompt": "잔잔한 바다",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:03:41.054Z",
+    "url": "gallery/06.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-07",
+    "prompt": "잔잔한 바다",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:03:41.054Z",
+    "url": "gallery/07.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-08",
+    "prompt": "잔잔한 바다",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:03:41.054Z",
+    "url": "gallery/08.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-09",
+    "prompt": "잔잔한 바다",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:03:41.054Z",
+    "url": "gallery/09.jpg",
+    "showcase": true
+  },
+  {
+    "id": "showcase-10",
+    "prompt": "아이스크림을 좋아하는 아이",
+    "aspect": "1:1",
+    "model": "gpt-image-2",
+    "createdAt": "2026-12-18T11:03:20.774Z",
+    "url": "gallery/10.jpg",
+    "showcase": true
+  }
+]

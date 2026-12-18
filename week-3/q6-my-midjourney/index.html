@@ -1104,7 +1104,9 @@
               </Button>
             </div>
             <div className="mt-auto">
-              {confirming ? (
+              {item.showcase ? (
+                <p className="text-center text-xs text-zinc-500">내 서버로 미리 그려 둔 그림이에요</p>
+              ) : confirming ? (
                 <div className="flex gap-2">
                   <Button variant="danger" className="flex-1" onClick={() => onDelete(item.id)}>정말 지울게요</Button>
                   <Button variant="ghost" onClick={() => setConfirming(false)}>취소</Button>
@@ -1135,6 +1137,24 @@
       try {
         const arr = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         return Array.isArray(arr) ? arr.filter((x) => x && typeof x.prompt === 'string' && ASPECTS[x.aspect]) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    // 서버 없이 열었을 때(GitHub Pages 등) 보여 줄, 내 서버로 미리 그려 둔 AI 그림들
+    // gallery/gallery.json 에 목록이, gallery/ 폴더에 그림 파일이 있다
+    const SHOWCASE_URL = 'gallery/gallery.json';
+
+    async function loadShowcase() {
+      try {
+        const res = await fetch(SHOWCASE_URL, { cache: 'no-cache' });
+        if (!res.ok) return [];
+        const arr = await res.json();
+        return Array.isArray(arr)
+          ? arr.filter((x) => x && typeof x.prompt === 'string' && typeof x.url === 'string' && ASPECTS[x.aspect])
+              .map((x) => ({ ...x, showcase: true }))
+          : [];
       } catch {
         return [];
       }
@@ -1201,9 +1221,13 @@
             setItems(body.data.map((d) => ({ ...d, liked: likes.has(d.id) })));
             setMode('server');
           })
-          .catch(() => {
+          .catch(async () => {
+            // 연습 모드: 브라우저가 그린 그림 + 미리 그려 둔 AI 그림(showcase)을 함께 보여 준다
+            const showcase = await loadShowcase();
             if (!alive) return;
-            setItems(loadItems());
+            const likes = loadLikes();
+            const all = [...loadItems(), ...showcase.map((d) => ({ ...d, liked: likes.has(d.id) }))];
+            setItems(all.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
             setCount(4);
             setMode('demo');
           });
@@ -1213,7 +1237,11 @@
       // 저장: 연습 모드는 그림 목록을, 서버 모드는 좋아요만 브라우저에 남긴다
       useEffect(() => {
         try {
-          if (mode === 'demo') localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+          if (mode === 'demo') {
+            // 미리 그려 둔 그림은 파일에 있으니 목록에는 남기지 않고, 좋아요만 따로 남긴다
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter((it) => !it.showcase)));
+            localStorage.setItem(LIKES_KEY, JSON.stringify(items.filter((it) => it.showcase && it.liked).map((it) => it.id)));
+          }
           if (mode === 'server') {
             localStorage.setItem(LIKES_KEY, JSON.stringify(items.filter((it) => it.liked && !it.pending).map((it) => it.id)));
           }
