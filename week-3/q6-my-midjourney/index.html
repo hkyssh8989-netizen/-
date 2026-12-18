@@ -208,6 +208,8 @@
         pixel: hasAny(lower, ['픽셀', '도트', '8비트', 'pixel', '8bit']),
         water: hasAny(lower, ['수채', '파스텔', '동화', 'watercolor', 'pastel']),
         dreamy: hasAny(lower, ['몽환', '꿈', '안개', 'dream', 'fog', 'mist']),
+        sketch: hasAny(lower, ['스케치', '흑백', '연필', 'sketch', 'pencil']),
+        toon3d: hasAny(lower, ['3d', '애니메이션', '클레이', 'animation']),
       };
 
       const dh = R(-18, 18);
@@ -521,11 +523,25 @@
         ctx.restore();
       }
 
-      // 9) 화풍 적용 (픽셀 / 수채화 / 기본)
+      // 9) 화풍 적용 (흑백 스케치 / 픽셀 / 수채화 / 3D 애니메이션 / 기본)
       const out = document.createElement('canvas');
       out.width = w; out.height = h;
       const o = out.getContext('2d');
-      if (style.pixel) {
+      if (style.sketch) {
+        o.fillStyle = '#f4f1ea';
+        o.fillRect(0, 0, w, h);
+        o.filter = 'grayscale(1) contrast(1.5) brightness(1.12)';
+        o.globalCompositeOperation = 'multiply';
+        o.drawImage(cv, 0, 0);
+        o.globalCompositeOperation = 'source-over';
+        o.filter = 'none';
+        // 연필 해칭 선
+        o.strokeStyle = 'rgba(40,40,40,0.07)';
+        o.lineWidth = Math.max(1, S);
+        for (let x = -h; x < w; x += 7 * S) {
+          o.beginPath(); o.moveTo(x, h); o.lineTo(x + h, 0); o.stroke();
+        }
+      } else if (style.pixel) {
         const k = 6;
         const sm = document.createElement('canvas');
         sm.width = Math.ceil(w / k); sm.height = Math.ceil(h / k);
@@ -538,6 +554,15 @@
         o.filter = 'none';
         o.fillStyle = 'rgba(255,248,235,0.12)';
         o.fillRect(0, 0, w, h);
+      } else if (style.toon3d) {
+        o.filter = `blur(${0.8 * S}px) saturate(1.4) contrast(1.08) brightness(1.08)`;
+        o.drawImage(cv, 0, 0);
+        o.filter = 'none';
+        const sheen = o.createLinearGradient(0, 0, 0, h);
+        sheen.addColorStop(0, 'rgba(255,255,255,0.16)');
+        sheen.addColorStop(0.5, 'rgba(255,255,255,0)');
+        o.fillStyle = sheen;
+        o.fillRect(0, 0, w, h);
       } else {
         o.drawImage(cv, 0, 0);
       }
@@ -545,10 +570,10 @@
       // 10) 비네트 + 필름 그레인
       const vg = o.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
       vg.addColorStop(0, 'rgba(0,0,0,0)');
-      vg.addColorStop(1, `rgba(0,0,0,${style.water ? 0.12 : 0.38})`);
+      vg.addColorStop(1, `rgba(0,0,0,${style.water || style.sketch ? 0.12 : 0.38})`);
       o.fillStyle = vg;
       o.fillRect(0, 0, w, h);
-      const grain = style.pixel ? 0 : style.water ? 20 : 9;
+      const grain = style.pixel ? 0 : style.water ? 20 : style.sketch ? 16 : 9;
       if (grain) {
         const img = o.getImageData(0, 0, w, h);
         const d = img.data;
@@ -801,6 +826,49 @@
       '픽셀 아트로 그린 눈 덮인 산맥 --ar 16:9',
     ];
 
+    // 🎨 스타일 버튼: 누르면 프롬프트 뒤에 phrase 가 붙고, 다시 누르면 빠진다 (한 번에 하나만)
+    const STYLES = [
+      { id: 'water', emoji: '🎨', label: '수채화', phrase: '수채화 스타일, 부드럽게 번지는 맑은 색감' },
+      { id: 'pixel', emoji: '👾', label: '픽셀 아트', phrase: '픽셀 아트 스타일, 8비트 레트로 게임 느낌' },
+      { id: 'toon3d', emoji: '🧸', label: '3D 애니메이션', phrase: '3D 애니메이션 스타일, 말랑한 질감과 부드러운 조명' },
+      { id: 'sketch', emoji: '✏️', label: '흑백 스케치', phrase: '흑백 연필 스케치, 섬세한 선과 명암' },
+    ];
+
+    function stripStyles(text) {
+      let out = text;
+      for (const s of STYLES) out = out.split(s.phrase).join('');
+      return out.replace(/,\s*,/g, ',').replace(/[\s,]+$/, '').replace(/^[\s,]+/, '').replace(/\s{2,}/g, ' ');
+    }
+
+    function toggleStyle(text, style) {
+      const base = stripStyles(text);
+      if (text.includes(style.phrase)) return base;
+      return base ? `${base}, ${style.phrase}` : style.phrase;
+    }
+
+    function StylePicker({ value, onChange, inputRef }) {
+      const active = STYLES.find((s) => value.includes(s.phrase));
+      return (
+        <div role="group" aria-label="스타일" className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-xs font-medium text-zinc-500">스타일</span>
+          {STYLES.map((s) => {
+            const on = active && active.id === s.id;
+            return (
+              <button key={s.id} type="button" aria-pressed={!!on} title={`프롬프트 뒤에 「${s.phrase}」를 붙여요`}
+                onClick={() => { onChange(toggleStyle(value, s)); inputRef.current && inputRef.current.focus(); }}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/60 ${
+                  on
+                    ? 'border-violet-400/60 bg-violet-500/20 text-violet-100 shadow-[0_0_0_3px_rgba(139,92,246,0.12)]'
+                    : 'border-white/10 bg-white/[0.04] text-zinc-300 hover:border-white/20 hover:bg-white/[0.08] hover:text-white'
+                }`}>
+                <span aria-hidden="true">{s.emoji}</span>{s.label}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
     const COUNT_OPTIONS = [1, 2, 4];
     const MODE_HINT = {
       checking: '서버 확인 중…',
@@ -814,7 +882,7 @@
           <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-zinc-900/80 p-2 pl-4 shadow-2xl shadow-black/40 backdrop-blur-xl transition focus-within:border-violet-400/50 focus-within:ring-4 focus-within:ring-violet-500/10">
             <Icon name="sparkle" className="hidden h-5 w-5 shrink-0 text-violet-300 sm:block" />
             <label htmlFor="prompt" className="sr-only">프롬프트</label>
-            <input id="prompt" ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} maxLength={400} autoComplete="off"
+            <input id="prompt" ref={inputRef} value={value} onChange={(e) => onChange(e.target.value)} maxLength={500} autoComplete="off"
               placeholder="어떤 장면을 상상하나요? 예: 별이 쏟아지는 겨울 바다"
               aria-invalid={!!error} aria-describedby={error ? 'prompt-error' : 'prompt-hint'}
               className="h-11 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-zinc-500 focus:outline-none" />
@@ -823,6 +891,7 @@
               Imagine
             </Button>
           </div>
+          <StylePicker value={value} onChange={onChange} inputRef={inputRef} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <SegmentedControl ariaLabel="그림 비율" value={aspect} onChange={onAspect}
               options={Object.keys(ASPECTS).map((k) => ({ value: k, label: ASPECTS[k].label }))} />
