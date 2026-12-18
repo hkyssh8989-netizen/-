@@ -72,9 +72,14 @@
   }
   .cast {
     display: flex; justify-content: center; gap: 10px;
-    font-size: 42px; margin: 26px 0 18px;
+    margin: 26px 0 18px;
   }
   .cast span { animation: bob 2.4s ease-in-out infinite; display: inline-block; }
+  .cast img {
+    width: min(76px, 16vw); height: min(76px, 16vw); border-radius: 22px; display: block;
+    border: 2px solid rgba(232,182,90,.55);
+    box-shadow: 0 8px 18px rgba(0,0,0,.45);
+  }
   .cast span:nth-child(2) { animation-delay: .3s; }
   .cast span:nth-child(3) { animation-delay: .6s; }
   .cast span:nth-child(4) { animation-delay: .9s; }
@@ -198,7 +203,12 @@
     text-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 70%, #000);
   }
   .tagline { margin-top: 8px; font-size: 15px; color: var(--accent); }
-  .role-emoji { font-size: 44px; margin: 14px 0 4px; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both .6s; }
+  .role-char {
+    width: 150px; height: 150px; margin: 22px auto 10px; display: block;
+    border-radius: 34px; border: 3px solid var(--accent);
+    box-shadow: 0 12px 30px rgba(0,0,0,.5), 0 0 0 6px color-mix(in srgb, var(--accent) 18%, transparent);
+    animation: pop .6s cubic-bezier(.2,1.6,.4,1) both .6s;
+  }
   @keyframes pop { from { transform: scale(0) rotate(-20deg); } to { transform: none; } }
   .role-label { font-size: 13px; color: var(--muted); letter-spacing: .15em; }
   .role-name { font-size: 30px; margin-top: 4px; color: var(--accent); }
@@ -224,7 +234,8 @@
   .pair div { background: rgba(255,255,255,.04); border-radius: 12px; padding: 14px 10px; text-align: center; }
   .pair small { display: block; font-size: 12px; color: var(--muted); }
   .pair strong { display: block; margin-top: 6px; font-size: 15px; font-weight: 400; }
-  .pair .em { font-size: 30px; }
+  .pair img { width: 76px; height: 76px; border-radius: 20px; display: block; margin: 10px auto 0; }
+  .scores .row img { width: 22px; height: 22px; border-radius: 6px; vertical-align: -6px; margin-right: 4px; }
 
   .scores .row { display: grid; grid-template-columns: 110px 1fr 30px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 14px; }
   .scores .track { height: 10px; background: rgba(255,255,255,.07); border-radius: 99px; overflow: hidden; }
@@ -252,7 +263,7 @@
   <section class="screen on" id="start">
     <div class="poster">
       <span class="tag">심리테스트 · 전 8부작</span>
-      <div class="cast"><span>🔥</span><span>💎</span><span>🌶️</span><span>👂</span></div>
+      <div class="cast"><span><img src="images/char-A.jpg" alt="주인공 캐릭터"></span><span><img src="images/char-B.jpg" alt="재벌 3세 캐릭터"></span><span><img src="images/char-C.jpg" alt="시어머니 캐릭터"></span><span><img src="images/char-D.jpg" alt="가사도우미 캐릭터"></span></div>
       <h1 class="main-title title-font">막장드라마 속<br><em>나의 배역</em>은?</h1>
       <p class="copy serif">출생의 비밀, 김치 싸대기, 그리고 복수…<br>당신이 드라마에 나온다면 어떤 역할일까?</p>
       <button class="btn" id="startBtn">🎬 촬영 시작!</button>
@@ -290,7 +301,7 @@
         </div>
       </div>
       <div class="role-box">
-        <div class="role-emoji" id="rEmoji"></div>
+        <img class="role-char" id="rChar" alt="">
         <p class="role-label">나의 배역</p>
         <p class="role-name title-font" id="rRole"></p>
         <p class="line serif" id="rLine"></p>
@@ -305,8 +316,8 @@
     <div class="panel">
       <h3>🤝 상대 배역 궁합</h3>
       <div class="pair">
-        <div><small>환상의 케미</small><span class="em" id="rBestEm"></span><strong id="rBest"></strong></div>
-        <div><small>만나면 불꽃 튀는</small><span class="em" id="rWorstEm"></span><strong id="rWorst"></strong></div>
+        <div><small>환상의 케미</small><img id="rBestImg" alt=""><strong id="rBest"></strong></div>
+        <div><small>만나면 불꽃 튀는</small><img id="rWorstImg" alt=""><strong id="rWorst"></strong></div>
       </div>
     </div>
 
@@ -516,20 +527,23 @@
     img.style.animation = 'none'; void img.offsetWidth; img.style.animation = '';
     $('rDrama').textContent = `〈${r.drama}〉`;
     $('rCopy').textContent = r.copy;
-    $('rEmoji').textContent = r.emoji;
+    const ch = $('rChar');
+    ch.src = `images/char-${key}.jpg`;
+    ch.alt = `${r.role} 캐릭터 그림`;
+    ch.style.animation = 'none'; void ch.offsetWidth; ch.style.animation = '';
     $('rRole').textContent = r.role;
     $('rLine').textContent = r.line;
     $('rTraits').innerHTML = r.traits.map(t => `<li>${t}</li>`).join('');
 
     const best = ROLES[r.best], worst = ROLES[r.worst];
-    $('rBestEm').textContent = best.emoji;
+    $('rBestImg').src = `images/char-${r.best}.jpg`; $('rBestImg').alt = best.role;
     $('rBest').textContent = best.role;
-    $('rWorstEm').textContent = worst.emoji;
+    $('rWorstImg').src = `images/char-${r.worst}.jpg`; $('rWorstImg').alt = worst.role;
     $('rWorst').textContent = worst.role;
 
     $('rScores').innerHTML = Object.keys(ROLES).map(k => `
       <div class="row">
-        <span>${ROLES[k].emoji} ${ROLES[k].role.split(' ').slice(-1)[0]}</span>
+        <span><img src="images/char-${k}.jpg" alt="">${ROLES[k].role.split(' ').slice(-1)[0]}</span>
         <div class="track"><div class="fill" data-w="${(score[k] / QUESTIONS.length) * 100}" style="background:${ROLES[k].color}"></div></div>
         <span class="n">${score[k]}</span>
       </div>`).join('');
@@ -566,7 +580,7 @@
   function preload() {
     if (preloaded) return;
     preloaded = true;
-    Object.keys(ROLES).forEach(k => { new Image().src = `images/role-${k}.jpg`; });
+    Object.keys(ROLES).forEach(k => { new Image().src = `images/role-${k}.jpg`; new Image().src = `images/char-${k}.jpg`; });
   }
 
   function start() {
