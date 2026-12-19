@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마음쉼표 — AI 심리상담 채팅</title>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FBF8F3',
+            ink: '#2B2A28',
+            sage: {
+              50: '#F3F6F2', 100: '#E4EBE1', 200: '#C9D7C4', 300: '#A7BEA0', 400: '#86A47E',
+              500: '#6A8A62', 600: '#53704C', 700: '#43593E', 800: '#374933', 900: '#2C3A29',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <!-- ⚠️ 모든 CDN은 버전을 명시적으로 고정한다. Babel 은 반드시 7.x (8.x 는 인라인 text/babel 이 깨진다). -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    /* Tailwind 로 만들기 어려운 애니메이션만 여기에 둔다 */
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .animate-rise { animation: rise .28s ease-out both; }
+
+    /* AI 가 답을 쓰는 중일 때 점 세 개가 통통 튄다 */
+    @keyframes dot { 0%, 80%, 100% { transform: translateY(0); opacity: .35; } 40% { transform: translateY(-4px); opacity: 1; } }
+    .typing-dot { animation: dot 1.2s infinite ease-in-out; }
+    .typing-dot:nth-child(2) { animation-delay: .15s; }
+    .typing-dot:nth-child(3) { animation-delay: .3s; }
+
+    /* 호흡 도우미: 4초 들이쉬고 6초 내쉬는 원 */
+    @keyframes breathe { 0% { transform: scale(.55); } 40% { transform: scale(1); } 100% { transform: scale(.55); } }
+    .breathe-circle { animation: breathe 10s infinite ease-in-out; }
+
+    /* 스트리밍 중 커서 */
+    @keyframes blink { 50% { opacity: 0; } }
+    .caret::after { content: '▍'; margin-left: 1px; color: #86A47E; animation: blink 1s steps(1) infinite; }
+
+    .scroll-soft::-webkit-scrollbar { width: 6px; }
+    .scroll-soft::-webkit-scrollbar-thumb { background: #DCD6CB; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-cream text-ink antialiased">
+  <div id="root"></div>
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useRef, useReducer, useContext, createContext, useMemo, useCallback } = React;
+
+    // ========================================
+    // 📦 상수 & 가짜 데이터
+    // ========================================
+    const STORAGE_KEY = 'maeum-shimpyo-v1';
+    const NOTICE_KEY = 'maeum-shimpyo-notice-seen';
+
+    const COUNSELORS = [
+      {
+        id: 'bom', name: '봄', emoji: '🌸', role: '따뜻한 공감 상담사',
+        desc: '판단 없이 끝까지 들어 줘요. 마음을 말로 꺼내기 어려울 때 좋아요.',
+        avatar: 'bg-rose-100', tag: 'bg-rose-50 text-rose-700', ring: 'ring-rose-300',
+      },
+      {
+        id: 'sol', name: '솔', emoji: '🌿', role: '해결 중심 코치',
+        desc: '지금 할 수 있는 아주 작은 한 걸음을 같이 찾아요.',
+        avatar: 'bg-sage-100', tag: 'bg-sage-50 text-sage-700', ring: 'ring-sage-400',
+      },
+      {
+        id: 'dal', name: '달', emoji: '🌙', role: '마음챙김 가이드',
+        desc: '호흡과 몸의 감각으로 지금 이 순간에 머물도록 도와요.',
+        avatar: 'bg-indigo-100', tag: 'bg-indigo-50 text-indigo-700', ring: 'ring-indigo-300',
+      },
+    ];
+
+    const MOODS = [
+      { score: 1, emoji: '😣', label: '많이 힘들어요' },
+      { score: 2, emoji: '😔', label: '조금 가라앉아요' },
+      { score: 3, emoji: '😐', label: '그저 그래요' },
+      { score: 4, emoji: '🙂', label: '괜찮아요' },
+      { score: 5, emoji: '😊', label: '좋아요' },
+    ];
+
+    const QUICK_STARTS = [
+      '요즘 잠을 잘 못 자요',
+      '회사 때문에 너무 지쳐요',
+      '이유 없이 불안해요',
+      '친구랑 사이가 멀어졌어요',
+    ];
+
+    // 대화 주제: 사용자 말에 이 단어가 들어 있으면 그 주제로 답한다 (가짜 AI)
+    const TOPICS = [
+      {
+        key: 'sleep', label: '수면', words: ['잠', '불면', '피곤', '새벽', '밤에'],
+        replies: [
+          '잠이 오지 않는 밤은 생각보다 훨씬 길게 느껴지죠. 몸은 지쳤는데 머리는 계속 깨어 있는 느낌일 것 같아요.',
+          '잠을 제대로 못 자면 다음 날 마음의 여유도 함께 줄어들어요. 요즘 잠들기 전에 주로 어떤 생각이 떠오르나요?',
+        ],
+      },
+      {
+        key: 'work', label: '일·직장', words: ['회사', '직장', '상사', '업무', '야근', '출근', '일이', '팀장'],
+        replies: [
+          '일 때문에 많이 지치셨군요. 해야 할 일은 쌓이는데 쉴 틈은 없을 때, 마음이 바닥나는 건 너무 자연스러운 일이에요.',
+          '회사에서 버티는 하루하루가 쉽지 않으셨겠어요. 그중에서도 가장 마음을 무겁게 하는 순간은 언제인가요?',
+        ],
+      },
+      {
+        key: 'anxiety', label: '불안', words: ['불안', '걱정', '긴장', '초조', '무서', '두려', '떨려'],
+        replies: [
+          '이유를 딱 집을 수 없는 불안은 더 막막하게 느껴지죠. 그 불안이 몸의 어디에서 가장 크게 느껴지는지 떠올려 볼 수 있을까요?',
+          '걱정이 꼬리에 꼬리를 물 때는 정말 지치죠. 지금 그 걱정 중에 내가 바꿀 수 있는 것과 없는 것을 나눠 보면 조금 가벼워질 수도 있어요.',
+        ],
+      },
+      {
+        key: 'relation', label: '관계', words: ['친구', '가족', '엄마', '아빠', '연애', '남자친구', '여자친구', '애인', '관계', '사이'],
+        replies: [
+          '소중한 사람과의 관계가 흔들리면 마음 한쪽이 계속 신경 쓰이죠. 그 사람과의 일 중에서 가장 마음에 남는 장면이 있나요?',
+          '가까운 사이일수록 서운함도 크게 다가오는 것 같아요. 그때 어떤 말을 듣고 싶으셨는지 궁금해요.',
+        ],
+      },
+      {
+        key: 'low', label: '우울·무기력', words: ['우울', '슬퍼', '슬프', '무기력', '외로', '공허', '눈물', '지쳐', '힘들'],
+        replies: [
+          '많이 힘드셨겠어요. 그런 마음을 안고 오늘 하루를 보낸 것만으로도 충분히 애쓰신 거예요.',
+          '아무것도 하기 싫고 마음이 가라앉는 날이 있죠. 그런 자신을 탓하지 않아도 괜찮아요. 요즘 그런 기분이 얼마나 자주 찾아오나요?',
+        ],
+      },
+      {
+        key: 'positive', label: '회복', words: ['고마', '감사', '나아', '좋아졌', '괜찮아졌', '편해'],
+        replies: [
+          '그 말을 들으니 저도 마음이 따뜻해져요. 조금이라도 나아졌다니 정말 다행이에요.',
+          '스스로 변화를 알아차린 것 자체가 큰 힘이에요. 무엇이 도움이 됐는지 기억해 두면 다음에도 꺼내 쓸 수 있어요.',
+        ],
+      },
+    ];
+
+    const COUNSELOR_TAILS = {
+      bom: [
+        '천천히 이야기해 주셔도 괜찮아요. 저는 여기서 계속 들을게요.',
+        '지금 느끼는 감정에 옳고 그름은 없어요. 조금 더 들려주실 수 있을까요?',
+      ],
+      sol: [
+        '오늘 안에 해 볼 수 있는 아주 작은 일 하나를 같이 정해 볼까요? 예를 들면 10분 산책 같은 것이요.',
+        '지금 상황에서 1점부터 10점까지 마음의 무게를 매긴다면 몇 점일까요? 거기서 1점만 낮추려면 무엇이 필요할지 같이 생각해 봐요.',
+      ],
+      dal: [
+        '잠시 4초 동안 숨을 들이쉬고, 6초 동안 천천히 내쉬어 볼까요? 위의 🌬 호흡 버튼을 눌러도 좋아요.',
+        '지금 발바닥이 바닥에 닿아 있는 감각을 느껴 보세요. 생각은 잠시 옆에 두고, 이 순간에만 머물러 봐요.',
+      ],
+    };
+
+    const CRISIS_WORDS = ['죽고싶', '자살', '사라지고싶', '자해', '살기싫', '끝내고싶'];
+
+    const CRISIS_REPLY =
+      '지금 정말 많이 힘드시군요. 그 마음을 꺼내 줘서 고마워요. 무엇보다 당신의 안전이 가장 중요해요. ' +
+      '지금 바로 자살예방상담전화 109(24시간)나 정신건강위기상담전화 1577-0199에 연락하면 전문 상담사와 이야기할 수 있어요. ' +
+      '위급한 상황이라면 112나 119에 꼭 연락해 주세요. 저도 여기서 계속 함께 있을게요.';
+
+    const DAY = 24 * 60 * 60 * 1000;
+
+    // 처음 열었을 때 화면이 비어 보이지 않게 넣어 두는 가짜 대화 기록
+    function createSeedState() {
+      const now = Date.now();
+      const s1 = now - 2 * DAY;
+      const s2 = now - 5 * DAY;
+      const moodScores = [2, 3, 3, 2, 4, 3, 2, 3, 4, 4, 3, 2, 3];
+      return {
+        sessions: [
+          {
+            id: 'seed-1', counselorId: 'bom', mood: 2, title: '회사 때문에 너무 지쳐요', createdAt: s1,
+            messages: [
+              { id: 'm1', role: 'ai', text: '안녕하세요, 저는 봄이에요. 오늘 마음이 조금 가라앉아 있다고 하셨네요. 어떤 하루였는지 편하게 들려주세요.', time: s1 },
+              { id: 'm2', role: 'user', text: '회사 때문에 너무 지쳐요. 매일 야근이라 쉴 시간이 없어요.', time: s1 + 60000 },
+              { id: 'm3', role: 'ai', text: '일 때문에 많이 지치셨군요. 해야 할 일은 쌓이는데 쉴 틈은 없을 때, 마음이 바닥나는 건 너무 자연스러운 일이에요. 천천히 이야기해 주셔도 괜찮아요. 저는 여기서 계속 들을게요.', time: s1 + 90000 },
+              { id: 'm4', role: 'user', text: '들어 줘서 고마워요. 조금 나아졌어요.', time: s1 + 240000 },
+              { id: 'm5', role: 'ai', text: '그 말을 들으니 저도 마음이 따뜻해져요. 조금이라도 나아졌다니 정말 다행이에요. 오늘은 스스로에게 "수고했어"라고 한마디 해 주세요.', time: s1 + 270000 },
+            ],
+          },
+          {
+            id: 'seed-2', counselorId: 'dal', mood: 3, title: '요즘 잠을 잘 못 자요', createdAt: s2,
+            messages: [
+              { id: 'm6', role: 'ai', text: '안녕하세요, 저는 달이에요. 오늘은 그저 그런 하루였군요. 지금 몸과 마음이 어떤지 같이 살펴볼까요?', time: s2 },
+              { id: 'm7', role: 'user', text: '요즘 잠을 잘 못 자요. 새벽 세 시까지 깨어 있어요.', time: s2 + 60000 },
+              { id: 'm8', role: 'ai', text: '잠이 오지 않는 밤은 생각보다 훨씬 길게 느껴지죠. 몸은 지쳤는데 머리는 계속 깨어 있는 느낌일 것 같아요. 잠시 4초 동안 숨을 들이쉬고, 6초 동안 천천히 내쉬어 볼까요?', time: s2 + 95000 },
+            ],
+          },
+        ],
+        moodLogs: moodScores.map((score, i) => ({ date: now - (13 - i) * DAY, score })),
+      };
+    }
+
+    // ========================================
+    // 🛠 도우미 함수
+    // ========================================
+    const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const getCounselor = (id) => COUNSELORS.find((c) => c.id === id) || COUNSELORS[0];
+    const getMood = (score) => MOODS.find((m) => m.score === score);
+
+    // 받침에 맞게 조사를 붙인다: josa('봄', '과', '와') → '봄과'
+    const hasBatchim = (word) => { const c = word.charCodeAt(word.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+    const josa = (word, withBatchim, without) => word + (hasBatchim(word) ? withBatchim : without);
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return `${d.getHours() < 12 ? '오전' : '오후'} ${((d.getHours() + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatDay(ts) {
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const d = new Date(ts); d.setHours(0, 0, 0, 0);
+      const diff = Math.round((today - d) / DAY);
+      if (diff === 0) return '오늘';
+      if (diff === 1) return '어제';
+      if (diff < 7) return `${diff}일 전`;
+      return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+    }
+
+    const detectTopic = (text) => TOPICS.find((t) => t.words.some((w) => text.includes(w)));
+    const isCrisis = (text) => CRISIS_WORDS.some((w) => text.replace(/\s/g, '').includes(w));
+
+    // 가짜 AI 답변 만들기: 주제에 맞는 공감 + 상담사 성격에 맞는 한마디
+    function buildMockReply(text, counselorId) {
+      if (isCrisis(text)) return { text: CRISIS_REPLY, crisis: true };
+      const topic = detectTopic(text);
+      const tail = pick(COUNSELOR_TAILS[counselorId] || COUNSELOR_TAILS.bom);
+      if (topic) return { text: `${pick(topic.replies)} ${tail}`, crisis: false };
+      const short = text.length > 20 ? `${text.slice(0, 20)}…` : text;
+      const opener = pick([
+        `"${short}"라고 하셨네요. 그 말 안에 많은 마음이 담겨 있는 것 같아요.`,
+        '이야기해 줘서 고마워요. 그 상황에서 어떤 기분이 가장 크게 들었나요?',
+        '그랬군요. 그 일이 지금 마음에 어떤 흔적을 남겼는지 궁금해요.',
+      ]);
+      return { text: `${opener} ${tail}`, crisis: false };
+    }
+
+    function greetingFor(counselor, mood) {
+      const moodText = mood ? `오늘 마음이 "${getMood(mood).label}"라고 하셨네요. ` : '';
+      return `안녕하세요, 저는 ${josa(counselor.name, '이에요', '예요')}. ${moodText}어떤 이야기든 괜찮으니 편하게 들려주세요.`;
+    }
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    const ICON_PATHS = {
+      send: 'M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z',
+      plus: 'M12 5v14M5 12h14',
+      menu: 'M3 6h18M3 12h18M3 18h18',
+      x: 'M18 6 6 18M6 6l12 12',
+      trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6',
+      wind: 'M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2',
+      book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM20 17v4H6.5',
+      home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+      chat: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+      phone: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z',
+      list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
+      shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+      arrowRight: 'M5 12h14M12 5l7 7-7 7',
+    };
+
+    function Icon({ name, className = 'w-5 h-5' }) {
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+          <path d={ICON_PATHS[name]} />
+        </svg>
+      );
+    }
+
+    function Button({ variant = 'primary', size = 'md', disabled = false, onClick, className = '', children, type = 'button', ...rest }) {
+      const base = 'inline-flex items-center justify-center gap-2 font-semibold rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 focus-visible:ring-offset-2 disabled:opacity-40 disabled:cursor-not-allowed';
+      const variants = {
+        primary: 'bg-sage-600 text-white hover:bg-sage-700 shadow-sm',
+        secondary: 'bg-white text-ink border border-stone-200 hover:bg-stone-50',
+        danger: 'bg-rose-600 text-white hover:bg-rose-700',
+        ghost: 'text-stone-600 hover:bg-stone-100',
+      };
+      const sizes = { sm: 'text-sm px-3 py-1.5', md: 'text-sm px-5 py-2.5', lg: 'text-base px-7 py-3.5' };
+      return (
+        <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...rest}>
+          {children}
+        </button>
+      );
+    }
+
+    function IconButton({ icon, label, onClick, className = '', active = false }) {
+      return (
+        <button
+          type="button" onClick={onClick} aria-label={label} title={label}
+          className={`inline-flex items-center justify-center w-9 h-9 rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${active ? 'bg-sage-100 text-sage-700' : 'text-stone-500 hover:bg-stone-100 hover:text-ink'} ${className}`}
+        >
+          <Icon name={icon} />
+        </button>
+      );
+    }
+
+    function Card({ className = '', children, ...rest }) {
+      return <div className={`bg-white rounded-3xl border border-stone-200/70 shadow-[0_1px_2px_rgba(0,0,0,0.03)] ${className}`} {...rest}>{children}</div>;
+    }
+
+    function Badge({ className = 'bg-stone-100 text-stone-600', children }) {
+      return <span className={`inline-flex items-center gap-1 text-xs font-medium px-2.5 py-0.5 rounded-full ${className}`}>{children}</span>;
+    }
+
+    function Avatar({ counselor, size = 'md' }) {
+      const sizes = { sm: 'w-8 h-8 text-base', md: 'w-10 h-10 text-xl', lg: 'w-14 h-14 text-3xl' };
+      return <div className={`${sizes[size]} ${counselor.avatar} rounded-full flex items-center justify-center shrink-0`} aria-hidden="true">{counselor.emoji}</div>;
+    }
+
+    function Modal({ isOpen, onClose, title, children, size = 'md' }) {
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+      }, [isOpen, onClose]);
+      if (!isOpen) return null;
+      const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg' };
+      return (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+          <div className={`relative w-full ${sizes[size]} bg-white rounded-t-3xl sm:rounded-3xl shadow-xl animate-rise max-h-[90vh] overflow-y-auto`}>
+            <div className="flex items-center justify-between px-6 pt-5">
+              <h2 className="text-lg font-bold">{title}</h2>
+              <IconButton icon="x" label="닫기" onClick={onClose} />
+            </div>
+            <div className="px-6 pb-6 pt-3">{children}</div>
+          </div>
+        </div>
+      );
+    }
+
+    function Chip({ children, onClick, selected = false, className = '' }) {
+      return (
+        <button
+          type="button" onClick={onClick} aria-pressed={selected}
+          className={`text-sm px-3.5 py-2 rounded-full border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${selected ? 'bg-sage-600 border-sage-600 text-white' : 'bg-white border-stone-200 text-stone-700 hover:border-sage-300 hover:bg-sage-50'} ${className}`}
+        >
+          {children}
+        </button>
+      );
+    }
+
+    function EmptyState({ icon = 'chat', title, desc, action }) {
+      return (
+        <div className="flex flex-col items-center justify-center text-center py-16 px-6">
+          <div className="w-14 h-14 rounded-full bg-sage-50 text-sage-500 flex items-center justify-center mb-4"><Icon name={icon} className="w-6 h-6" /></div>
+          <p className="font-semibold">{title}</p>
+          {desc && <p className="text-sm text-stone-500 mt-1 max-w-xs">{desc}</p>}
+          {action && <div className="mt-5">{action}</div>}
+        </div>
+      );
+    }
+
+    // ========================================
+    // 🔀 Router Components
+    // ========================================
+    const RouterContext = createContext(null);
+    const ParamsContext = createContext({});
+
+    const getHashPath = () => window.location.hash.replace(/^#/, '') || '/';
+
+    function Router({ children }) {
+      const [path, setPath] = useState(getHashPath());
+      useEffect(() => {
+        const onChange = () => setPath(getHashPath());
+        window.addEventListener('hashchange', onChange);
+        return () => window.removeEventListener('hashchange', onChange);
+      }, []);
+      const navigate = useCallback((to) => { window.location.hash = to; }, []);
+      return <RouterContext.Provider value={{ path, navigate }}>{children}</RouterContext.Provider>;
+    }
+
+    const useRouter = () => useContext(RouterContext);
+    const useParams = () => useContext(ParamsContext);
+
+    function matchRoute(pattern, path) {
+      if (pattern === '*') return {};
+      const p = pattern.split('/').filter(Boolean);
+      const a = path.split('?')[0].split('/').filter(Boolean);
+      if (p.length !== a.length) return null;
+      const params = {};
+      for (let i = 0; i < p.length; i++) {
+        if (p[i].startsWith(':')) params[p[i].slice(1)] = decodeURIComponent(a[i]);
+        else if (p[i] !== a[i]) return null;
+      }
+      return params;
+    }
+
+    function Routes({ children }) {
+      const { path } = useRouter();
+      for (const route of React.Children.toArray(children)) {
+        const params = matchRoute(route.props.path, path);
+        if (params) return <ParamsContext.Provider value={params}>{route.props.element}</ParamsContext.Provider>;
+      }
+      return null;
+    }
+
+    function Route() { return null; }
+
+    function Link({ to, children, className = '', ...rest }) {
+      return <a href={`#${to}`} className={className} {...rest}>{children}</a>;
+    }
+
+    // ========================================
+    // 🧠 상태 관리 (대화 기록 · 기분 기록)
+    // ========================================
+    function chatReducer(state, action) {
+      switch (action.type) {
+        case 'CREATE_SESSION':
+          return { ...state, sessions: [action.session, ...state.sessions] };
+        case 'DELETE_SESSION':
+          return { ...state, sessions: state.sessions.filter((s) => s.id !== action.id) };
+        case 'ADD_MESSAGE':
+          return {
+            ...state,
+            sessions: state.sessions.map((s) => {
+              if (s.id !== action.sessionId) return s;
+              const isFirstUser = action.message.role === 'user' && !s.messages.some((m) => m.role === 'user');
+              const title = isFirstUser ? action.message.text.slice(0, 22) : s.title;
+              return { ...s, title, messages: [...s.messages, action.message] };
+            }),
+          };
+        case 'UPDATE_MESSAGE':
+          return {
+            ...state,
+            sessions: state.sessions.map((s) => s.id !== action.sessionId ? s : {
+              ...s, messages: s.messages.map((m) => (m.id === action.messageId ? { ...m, ...action.patch } : m)),
+            }),
+          };
+        case 'ADD_MOOD':
+          return { ...state, moodLogs: [...state.moodLogs, { date: Date.now(), score: action.score }] };
+        case 'RESET':
+          return createSeedState();
+        default:
+          return state;
+      }
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.sessions)) {
+          // 새로고침 도중 끊긴 답변은 "쓰는 중" 표시를 풀어 준다
+          saved.sessions.forEach((s) => s.messages.forEach((m) => { m.streaming = false; }));
+          return saved;
+        }
+      } catch (e) { /* 저장된 값이 깨졌으면 새로 시작 */ }
+      return createSeedState();
+    }
+
+    const ChatContext = createContext(null);
+
+    function ChatProvider({ children }) {
+      const [state, dispatch] = useReducer(chatReducer, null, loadState);
+      const [typingSessionId, setTypingSessionId] = useState(null);
+      const timers = useRef([]);
+
+      useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }, [state]);
+      useEffect(() => () => timers.current.forEach((t) => { clearTimeout(t); clearInterval(t); }), []);
+
+      const createSession = useCallback((counselorId, mood) => {
+        const counselor = getCounselor(counselorId);
+        const now = Date.now();
+        const session = {
+          id: uid(), counselorId, mood, title: '새 상담', createdAt: now,
+          messages: [{ id: uid(), role: 'ai', text: greetingFor(counselor, mood), time: now }],
+        };
+        dispatch({ type: 'CREATE_SESSION', session });
+        if (mood) dispatch({ type: 'ADD_MOOD', score: mood });
+        return session.id;
+      }, []);
+
+      // 가짜 AI: 잠깐 "생각하는" 시간을 두고, 한 글자씩 써 내려가듯 답한다
+      const sendMessage = useCallback((sessionId, counselorId, text) => {
+        dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: uid(), role: 'user', text, time: Date.now() } });
+        setTypingSessionId(sessionId);
+        const reply = buildMockReply(text, counselorId);
+        const wait = setTimeout(() => {
+          const messageId = uid();
+          dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: messageId, role: 'ai', text: '', time: Date.now(), streaming: true, crisis: reply.crisis } });
+          let shown = 0;
+          const stream = setInterval(() => {
+            shown += 2;
+            const done = shown >= reply.text.length;
+            dispatch({ type: 'UPDATE_MESSAGE', sessionId, messageId, patch: { text: reply.text.slice(0, shown), streaming: !done } });
+            if (done) { clearInterval(stream); setTypingSessionId(null); }
+          }, 28);
+          timers.current.push(stream);
+        }, 900 + Math.random() * 900);
+        timers.current.push(wait);
+      }, []);
+
+      const deleteSession = useCallback((id) => dispatch({ type: 'DELETE_SESSION', id }), []);
+      const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
+
+      const value = useMemo(
+        () => ({ ...state, typingSessionId, createSession, sendMessage, deleteSession, reset }),
+        [state, typingSessionId, createSession, sendMessage, deleteSession, reset]
+      );
+      return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
+    }
+
+    const useChat = () => useContext(ChatContext);
+
+    // ========================================
+    // 🧩 Common / Layout Components
+    // ========================================
+    function Logo() {
+      return (
+        <Link to="/" className="flex items-center gap-2 font-bold text-lg tracking-tight" aria-label="마음쉼표 홈">
+          <span className="w-8 h-8 rounded-full bg-sage-600 text-white flex items-center justify-center text-2xl font-black leading-none pb-2" aria-hidden="true">,</span>
+          <span>마음쉼표</span>
+        </Link>
+      );
+    }
+
+    function Header() {
+      const { path } = useRouter();
+      const items = [
+        { to: '/', label: '홈', icon: 'home', active: path === '/' },
+        { to: '/chat', label: '상담', icon: 'chat', active: path.startsWith('/chat') },
+        { to: '/journal', label: '마음 기록', icon: 'book', active: path.startsWith('/journal') },
+      ];
+      return (
+        <header className="shrink-0 h-16 border-b border-stone-200/70 bg-cream/90 backdrop-blur sticky top-0 z-30">
+          <div className="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
+            <Logo />
+            <nav className="flex items-center gap-1" aria-label="주요 메뉴">
+              {items.map((it) => (
+                <Link
+                  key={it.to} to={it.to} aria-current={it.active ? 'page' : undefined}
+                  className={`flex items-center gap-1.5 text-sm px-3 py-2 rounded-full transition ${it.active ? 'bg-white text-ink font-semibold shadow-sm border border-stone-200/70' : 'text-stone-500 hover:text-ink'}`}
+                >
+                  <Icon name={it.icon} className="w-4 h-4 hidden sm:block" />
+                  {it.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+        </header>
+      );
+    }
+
+    function CrisisCard({ compact = false }) {
+      return (
+        <div className={`rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 ${compact ? 'p-3' : 'p-4'}`} role="note">
+          <p className="flex items-center gap-1.5 font-semibold text-sm"><Icon name="phone" className="w-4 h-4" />지금 바로 도움을 받을 수 있어요</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <a href="tel:109" className="text-sm font-semibold bg-white border border-rose-200 rounded-full px-3 py-1 hover:bg-rose-100">자살예방상담 109</a>
+            <a href="tel:15770199" className="text-sm font-semibold bg-white border border-rose-200 rounded-full px-3 py-1 hover:bg-rose-100">정신건강위기상담 1577-0199</a>
+            <a href="tel:119" className="text-sm font-semibold bg-white border border-rose-200 rounded-full px-3 py-1 hover:bg-rose-100">긴급 119</a>
+          </div>
+          {!compact && <p className="text-xs text-rose-700 mt-2">모두 24시간 연결돼요.</p>}
+        </div>
+      );
+    }
+
+    function NoticeModal() {
+      const [open, setOpen] = useState(() => !localStorage.getItem(NOTICE_KEY));
+      const close = useCallback(() => { localStorage.setItem(NOTICE_KEY, '1'); setOpen(false); }, []);
+      return (
+        <Modal isOpen={open} onClose={close} title="시작하기 전에 꼭 읽어 주세요">
+          <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
+            <p className="flex gap-2"><Icon name="shield" className="w-5 h-5 text-sage-600 shrink-0" />마음쉼표의 AI 상담사는 마음을 정리하도록 돕는 대화 친구예요. 전문의의 진료나 심리 치료를 대신하지 않아요.</p>
+            <p className="flex gap-2"><Icon name="list" className="w-5 h-5 text-sage-600 shrink-0" />대화 내용은 이 브라우저에만 저장돼요. 지금은 연습용이라 AI 답변도 미리 정해 둔 가짜 답변이에요.</p>
+            <CrisisCard compact />
+          </div>
+          <Button className="w-full mt-5" onClick={close}>알겠어요, 시작할게요</Button>
+        </Modal>
+      );
+    }
+
+    function BreathingModal({ isOpen, onClose }) {
+      const [phase, setPhase] = useState('in');
+      const [count, setCount] = useState(0);
+      useEffect(() => {
+        if (!isOpen) return;
+        setPhase('in'); setCount(0);
+        let t = 0;
+        const iv = setInterval(() => {
+          t = (t + 1) % 10; // 4초 들숨 + 6초 날숨 = 10초
+          setPhase(t < 4 ? 'in' : 'out');
+          if (t === 0) setCount((c) => c + 1);
+        }, 1000);
+        return () => clearInterval(iv);
+      }, [isOpen]);
+      return (
+        <Modal isOpen={isOpen} onClose={onClose} title="호흡 도우미" size="sm">
+          <div className="flex flex-col items-center py-4">
+            <div className="relative w-52 h-52 flex items-center justify-center">
+              <div className="absolute inset-0 rounded-full bg-sage-100" />
+              <div className="breathe-circle absolute inset-0 rounded-full bg-sage-300/80" />
+              <p className="relative text-lg font-bold text-sage-900" aria-live="polite">{phase === 'in' ? '천천히 들이쉬어요' : '길게 내쉬어요'}</p>
+            </div>
+            <p className="text-sm text-stone-500 mt-5">4초 들이쉬고, 6초 내쉬어요 · {count}회 완료</p>
+          </div>
+          <Button variant="secondary" className="w-full" onClick={onClose}>마칠게요</Button>
+        </Modal>
+      );
+    }
+
+    // ========================================
+    // 📄 Page Components
+    // ========================================
+
+    // ---------- 홈: 기분 체크인 + 상담사 고르기 ----------
+    function HomePage() {
+      const { sessions, createSession } = useChat();
+      const { navigate } = useRouter();
+      const [mood, setMood] = useState(null);
+      const [counselorId, setCounselorId] = useState('bom');
+
+      const start = () => navigate(`/chat/${createSession(counselorId, mood)}`);
+      const recent = sessions.slice(0, 3);
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+          <section className="grid lg:grid-cols-[1.2fr_1fr] gap-10 items-start">
+            <div>
+              <Badge className="bg-sage-100 text-sage-700">24시간 · 익명 · 무료</Badge>
+              <h1 className="mt-4 text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
+                잠깐 쉬어 가도 괜찮아요.<br />
+                <span className="text-sage-600">오늘 마음은 어떤가요?</span>
+              </h1>
+              <p className="mt-4 text-stone-600 leading-relaxed max-w-lg">
+                누군가에게 말하기 어려운 이야기도 괜찮아요. AI 상담사가 판단 없이 듣고, 마음을 정리할 수 있게 함께할게요.
+              </p>
+
+              <div className="mt-8">
+                <p className="text-sm font-semibold mb-3">1. 지금 기분을 골라 주세요</p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="오늘의 기분">
+                  {MOODS.map((m) => (
+                    <button
+                      key={m.score} type="button" role="radio" aria-checked={mood === m.score} onClick={() => setMood(m.score)}
+                      className={`flex flex-col items-center w-[4.5rem] sm:w-20 py-3 rounded-2xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${mood === m.score ? 'bg-white border-sage-500 shadow-md -translate-y-0.5' : 'bg-white/60 border-stone-200 hover:bg-white'}`}
+                    >
+                      <span className="text-3xl">{m.emoji}</span>
+                      <span className="text-[11px] mt-1 text-stone-600 leading-tight text-center">{m.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <Card className="p-6 sm:p-7">
+              <p className="text-sm font-semibold mb-3">2. 이야기 나눌 상담사를 골라 주세요</p>
+              <div className="space-y-2.5" role="radiogroup" aria-label="상담사 선택">
+                {COUNSELORS.map((c) => {
+                  const selected = counselorId === c.id;
+                  return (
+                    <button
+                      key={c.id} type="button" role="radio" aria-checked={selected} onClick={() => setCounselorId(c.id)}
+                      className={`w-full text-left flex gap-3 p-3.5 rounded-2xl border transition focus:outline-none focus-visible:ring-2 focus-visible:ring-sage-400 ${selected ? `border-transparent ring-2 ${c.ring} bg-stone-50` : 'border-stone-200 hover:bg-stone-50'}`}
+                    >
+                      <Avatar counselor={c} />
+                      <div className="min-w-0">
+                        <p className="font-semibold">{c.name} <span className="text-xs font-normal text-stone-500 ml-1">{c.role}</span></p>
+                        <p className="text-sm text-stone-500 mt-0.5 leading-snug">{c.desc}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+              <Button size="lg" className="w-full mt-5" onClick={start}>
+                {josa(getCounselor(counselorId).name, '과', '와')} 이야기 시작하기 <Icon name="arrowRight" className="w-4 h-4" />
+              </Button>
+              {!mood && <p className="text-xs text-stone-400 text-center mt-2">기분은 고르지 않아도 시작할 수 있어요</p>}
+            </Card>
+          </section>
+
+          <section className="mt-14">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="font-bold text-lg">최근 대화</h2>
+              {sessions.length > 0 && <Link to="/chat" className="text-sm text-sage-700 hover:underline">전체 보기</Link>}
+            </div>
+            {recent.length === 0 ? (
+              <Card><EmptyState title="아직 나눈 대화가 없어요" desc="위에서 상담사를 골라 첫 이야기를 시작해 보세요." /></Card>
+            ) : (
+              <div className="grid sm:grid-cols-3 gap-3">
+                {recent.map((s) => {
+                  const c = getCounselor(s.counselorId);
+                  const last = s.messages[s.messages.length - 1];
+                  return (
+                    <Link key={s.id} to={`/chat/${s.id}`} className="block group">
+                      <Card className="p-4 h-full transition group-hover:shadow-md group-hover:-translate-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <Avatar counselor={c} size="sm" />
+                          <p className="font-semibold truncate flex-1">{s.title}</p>
+                        </div>
+                        <p className="text-sm text-stone-500 mt-2 line-clamp-2">{last?.text}</p>
+                        <p className="text-xs text-stone-400 mt-3">{formatDay(s.createdAt)} · {c.name}</p>
+                      </Card>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-14 grid sm:grid-cols-[1fr_auto] gap-4 items-center">
+            <p className="text-sm text-stone-500 leading-relaxed">
+              마음쉼표는 전문 치료를 대신하지 않아요. 혼자 감당하기 어려운 마음이 들 때는 언제든 전문가에게 연락해 주세요.
+            </p>
+            <CrisisCard compact />
+          </section>
+        </main>
+      );
+    }
+
+    // ---------- 상담: 왼쪽 대화 목록 ----------
+    function SessionSidebar({ activeId, onNew, onPick, onDelete }) {
+      const { sessions } = useChat();
+      return (
+        <div className="h-full flex flex-col">
+          <div className="p-3">
+            <Button className="w-full" onClick={onNew}><Icon name="plus" className="w-4 h-4" />새 상담 시작</Button>
+          </div>
+          <div className="flex-1 overflow-y-auto scroll-soft px-2 pb-3">
+            {sessions.length === 0 && <p className="text-sm text-stone-400 text-center mt-8">대화 기록이 없어요</p>}
+            <ul className="space-y-1">
+              {sessions.map((s) => {
+                const c = getCounselor(s.counselorId);
+                const active = s.id === activeId;
+                return (
+                  <li key={s.id} className="group relative">
+                    <button
+                      type="button" onClick={() => onPick(s.id)} aria-current={active ? 'true' : undefined}
+                      className={`w-full text-left flex items-center gap-2.5 p-2.5 pr-9 rounded-2xl transition ${active ? 'bg-white shadow-sm border border-stone-200/70' : 'hover:bg-white/70'}`}
+                    >
+                      <Avatar counselor={c} size="sm" />
+                      <div className="min-w-0">
+                        <p className={`text-sm truncate ${active ? 'font-semibold' : ''}`}>{s.title}</p>
+                        <p className="text-xs text-stone-400">{formatDay(s.createdAt)} · {c.name}</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button" onClick={() => onDelete(s)} aria-label={`${s.title} 대화 삭제`}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-stone-400 hover:text-rose-600 hover:bg-rose-50 opacity-0 group-hover:opacity-100 focus:opacity-100 transition"
+                    >
+                      <Icon name="trash" className="w-4 h-4" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      );
+    }
+
+    // ---------- 상담: 말풍선 ----------
+    function MessageBubble({ message, counselor }) {
+      const isUser = message.role === 'user';
+      return (
+        <div className={`flex gap-2.5 animate-rise ${isUser ? 'justify-end' : 'justify-start'}`}>
+          {!isUser && <Avatar counselor={counselor} size="sm" />}
+          <div className={`max-w-[80%] sm:max-w-[70%] ${isUser ? 'items-end' : 'items-start'} flex flex-col`}>
+            <div
+              className={`px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap break-words ${isUser ? 'bg-sage-600 text-white rounded-3xl rounded-br-md' : 'bg-white border border-stone-200/70 rounded-3xl rounded-bl-md'} ${message.streaming ? 'caret' : ''}`}
+            >
+              {message.text}
+            </div>
+            {message.crisis && !message.streaming && <div className="mt-2 w-full"><CrisisCard compact /></div>}
+            <span className="text-[11px] text-stone-400 mt-1 px-1">{formatTime(message.time)}</span>
+          </div>
+        </div>
+      );
+    }
+
+    function TypingBubble({ counselor }) {
+      return (
+        <div className="flex gap-2.5 animate-rise" aria-live="polite" aria-label={`${josa(counselor.name, '이', '가')} 답을 쓰고 있어요`}>
+          <Avatar counselor={counselor} size="sm" />
+          <div className="bg-white border border-stone-200/70 rounded-3xl rounded-bl-md px-4 py-3.5 flex gap-1">
+            <span className="typing-dot w-2 h-2 rounded-full bg-sage-400" />
+            <span className="typing-dot w-2 h-2 rounded-full bg-sage-400" />
+            <span className="typing-dot w-2 h-2 rounded-full bg-sage-400" />
+          </div>
+        </div>
+      );
+    }
+
+    // ---------- 상담: 입력창 ----------
+    function ChatInput({ onSend, disabled }) {
+      const [text, setText] = useState('');
+      const ref = useRef(null);
+      useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+      }, [text]);
+      const submit = () => {
+        const value = text.trim();
+        if (!value || disabled) return;
+        onSend(value);
+        setText('');
+      };
+      return (
+        <div className="flex items-end gap-2 bg-white border border-stone-200 rounded-3xl p-2 pl-4 shadow-sm focus-within:border-sage-400 transition">
+          <label htmlFor="chat-input" className="sr-only">메시지 입력</label>
+          <textarea
+            id="chat-input" ref={ref} rows={1} value={text} onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }}
+            placeholder={disabled ? '상담사가 답을 쓰고 있어요…' : '마음속 이야기를 편하게 적어 주세요 (Shift+Enter 줄바꿈)'}
+            className="flex-1 resize-none bg-transparent outline-none py-2 text-[15px] placeholder:text-stone-400 max-h-40"
+          />
+          <button
+            type="button" onClick={submit} disabled={disabled || !text.trim()} aria-label="보내기"
+            className="w-10 h-10 shrink-0 rounded-full bg-sage-600 text-white flex items-center justify-center hover:bg-sage-700 disabled:bg-stone-200 disabled:text-stone-400 transition"
+          >
+            <Icon name="send" className="w-4 h-4" />
+          </button>
+        </div>
+      );
+    }
+
+    // ---------- 상담: 대화 정리 모달 ----------
+    function SummaryModal({ isOpen, onClose, session }) {
+      if (!session) return null;
+      const userMsgs = session.messages.filter((m) => m.role === 'user');
+      const topics = [...new Set(userMsgs.map((m) => detectTopic(m.text)?.label).filter(Boolean))];
+      const counselor = getCounselor(session.counselorId);
+      const mood = getMood(session.mood);
+      return (
+        <Modal isOpen={isOpen} onClose={onClose} title="이번 대화 정리">
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-stone-50 rounded-2xl py-3"><p className="text-stone-500 text-xs">시작 기분</p><p className="text-2xl mt-1">{mood ? mood.emoji : '–'}</p></div>
+              <div className="bg-stone-50 rounded-2xl py-3"><p className="text-stone-500 text-xs">내가 한 말</p><p className="text-xl font-bold mt-1">{userMsgs.length}번</p></div>
+              <div className="bg-stone-50 rounded-2xl py-3"><p className="text-stone-500 text-xs">상담사</p><p className="text-xl font-bold mt-1">{counselor.emoji} {counselor.name}</p></div>
+            </div>
+            <div>
+              <p className="font-semibold mb-2">이야기한 주제</p>
+              {topics.length ? (
+                <div className="flex flex-wrap gap-1.5">{topics.map((t) => <Badge key={t} className="bg-sage-100 text-sage-700">#{t}</Badge>)}</div>
+              ) : <p className="text-stone-400">아직 뚜렷한 주제가 보이지 않아요.</p>}
+            </div>
+            <div className={`rounded-2xl p-4 ${counselor.tag}`}>
+              <p className="font-semibold mb-1">{counselor.name}의 한마디</p>
+              <p className="leading-relaxed">
+                {userMsgs.length === 0
+                  ? '첫마디를 꺼내는 게 가장 어려워요. 준비되면 언제든 이야기해 주세요.'
+                  : '오늘 마음을 꺼내 놓은 것만으로도 큰 걸음이에요. 대화에서 떠오른 감정을 하루에 한 줄씩 적어 보면 마음의 흐름이 보이기 시작해요.'}
+              </p>
+            </div>
+          </div>
+        </Modal>
+      );
+    }
+
+    // ---------- 상담 페이지 ----------
+    function ChatPage() {
+      const { id } = useParams();
+      const { sessions, sendMessage, typingSessionId, deleteSession, createSession } = useChat();
+      const { navigate } = useRouter();
+      const [drawerOpen, setDrawerOpen] = useState(false);
+      const [breathOpen, setBreathOpen] = useState(false);
+      const [summaryOpen, setSummaryOpen] = useState(false);
+      const [pendingDelete, setPendingDelete] = useState(null);
+      const bottomRef = useRef(null);
+
+      const session = sessions.find((s) => s.id === id);
+      const counselor = session ? getCounselor(session.counselorId) : null;
+      const isTyping = typingSessionId === id;
+      const lastText = session?.messages[session.messages.length - 1]?.text;
+      const hasUserMsg = session?.messages.some((m) => m.role === 'user');
+
+      // /#/chat 으로 들어오면 가장 최근 대화를 연다
+      useEffect(() => {
+        if (!id && sessions.length) navigate(`/chat/${sessions[0].id}`);
+      }, [id, sessions.length]);
+
+      useEffect(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, [id, session?.messages.length, lastText, isTyping]);
+
+      const openSession = (sid) => { setDrawerOpen(false); navigate(`/chat/${sid}`); };
+      const startNew = () => { setDrawerOpen(false); navigate('/'); };
+      const quickStart = (cid) => navigate(`/chat/${createSession(cid, null)}`);
+      const confirmDelete = () => {
+        const target = pendingDelete;
+        setPendingDelete(null);
+        deleteSession(target.id);
+        if (target.id === id) {
+          const next = sessions.find((s) => s.id !== target.id);
+          navigate(next ? `/chat/${next.id}` : '/chat');
+        }
+      };
+
+      const sidebar = <SessionSidebar activeId={id} onNew={startNew} onPick={openSession} onDelete={setPendingDelete} />;
+
+      return (
+        <main className="flex-1 min-h-0 max-w-6xl w-full mx-auto flex">
+          {/* 데스크톱 대화 목록 */}
+          <aside className="hidden md:block w-72 shrink-0 border-r border-stone-200/70" aria-label="대화 목록">{sidebar}</aside>
+
+          {/* 모바일 대화 목록 서랍 */}
+          {drawerOpen && (
+            <div className="md:hidden fixed inset-0 z-40">
+              <div className="absolute inset-0 bg-ink/30" onClick={() => setDrawerOpen(false)} />
+              <aside className="absolute left-0 top-0 bottom-0 w-[82%] max-w-xs bg-cream shadow-xl animate-rise" aria-label="대화 목록">
+                <div className="flex items-center justify-between px-4 pt-4"><p className="font-bold">대화 목록</p><IconButton icon="x" label="닫기" onClick={() => setDrawerOpen(false)} /></div>
+                {sidebar}
+              </aside>
+            </div>
+          )}
+
+          <section className="flex-1 min-w-0 flex flex-col">
+            {!session ? (
+              <div className="flex-1 flex flex-col">
+                <div className="md:hidden p-3"><Button variant="secondary" size="sm" onClick={() => setDrawerOpen(true)}><Icon name="menu" className="w-4 h-4" />대화 목록</Button></div>
+                <EmptyState
+                  title={id ? '대화를 찾을 수 없어요' : '아직 나눈 대화가 없어요'}
+                  desc="상담사를 골라 바로 이야기를 시작해 보세요."
+                  action={<div className="flex flex-wrap justify-center gap-2">{COUNSELORS.map((c) => <Chip key={c.id} onClick={() => quickStart(c.id)}>{c.emoji} {josa(c.name, '과', '와')} 시작</Chip>)}</div>}
+                />
+              </div>
+            ) : (
+              <>
+                {/* 대화 상단 바 */}
+                <div className="shrink-0 h-16 px-3 sm:px-5 flex items-center gap-3 border-b border-stone-200/70">
+                  <IconButton icon="menu" label="대화 목록 열기" className="md:hidden" onClick={() => setDrawerOpen(true)} />
+                  <Avatar counselor={counselor} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold leading-tight">{counselor.name} <span className="text-xs font-normal text-stone-500">{counselor.role}</span></p>
+                    <p className="text-xs text-sage-600 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sage-500" />{isTyping ? '답을 쓰고 있어요…' : '지금 대화할 수 있어요'}</p>
+                  </div>
+                  <IconButton icon="wind" label="호흡 도우미" onClick={() => setBreathOpen(true)} />
+                  <IconButton icon="list" label="대화 정리" onClick={() => setSummaryOpen(true)} />
+                </div>
+
+                {/* 메시지 목록 */}
+                <div className="flex-1 min-h-0 overflow-y-auto scroll-soft px-3 sm:px-6 py-6" aria-live="polite">
+                  <div className="max-w-3xl mx-auto space-y-4">
+                    <p className="text-center text-xs text-stone-400">{formatDay(session.createdAt)} · 대화는 이 브라우저에만 저장돼요</p>
+                    {session.messages.map((m) => <MessageBubble key={m.id} message={m} counselor={counselor} />)}
+                    {isTyping && !session.messages.some((m) => m.streaming) && <TypingBubble counselor={counselor} />}
+                    <div ref={bottomRef} />
+                  </div>
+                </div>
+
+                {/* 입력 영역 */}
+                <div className="shrink-0 px-3 sm:px-6 pb-4 pt-2">
+                  <div className="max-w-3xl mx-auto">
+                    {!hasUserMsg && (
+                      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
+                        {QUICK_STARTS.map((q) => <Chip key={q} className="shrink-0" onClick={() => sendMessage(session.id, session.counselorId, q)}>{q}</Chip>)}
+                      </div>
+                    )}
+                    <ChatInput disabled={isTyping} onSend={(text) => sendMessage(session.id, session.counselorId, text)} />
+                    <p className="text-[11px] text-stone-400 text-center mt-2">AI 상담사는 실수할 수 있어요. 위급할 때는 109로 전화해 주세요.</p>
+                  </div>
+                </div>
+              </>
+            )}
+          </section>
+
+          <BreathingModal isOpen={breathOpen} onClose={() => setBreathOpen(false)} />
+          <SummaryModal isOpen={summaryOpen} onClose={() => setSummaryOpen(false)} session={session} />
+          <Modal isOpen={!!pendingDelete} onClose={() => setPendingDelete(null)} title="대화를 지울까요?" size="sm">
+            <p className="text-sm text-stone-600">"{pendingDelete?.title}" 대화가 이 브라우저에서 사라지고, 되돌릴 수 없어요.</p>
+            <div className="flex gap-2 mt-5">
+              <Button variant="secondary" className="flex-1" onClick={() => setPendingDelete(null)}>취소</Button>
+              <Button variant="danger" className="flex-1" onClick={confirmDelete}>지우기</Button>
+            </div>
+          </Modal>
+        </main>
+      );
+    }
+
+    // ---------- 마음 기록 페이지 ----------
+    function JournalPage() {
+      const { sessions, moodLogs, reset } = useChat();
+      const [resetOpen, setResetOpen] = useState(false);
+
+      const last14 = moodLogs.slice(-14);
+      const avg = last14.length ? last14.reduce((a, b) => a + b.score, 0) / last14.length : 0;
+      const userMsgCount = sessions.reduce((n, s) => n + s.messages.filter((m) => m.role === 'user').length, 0);
+
+      const topicCounts = useMemo(() => {
+        const counts = {};
+        sessions.forEach((s) => s.messages.forEach((m) => {
+          if (m.role !== 'user') return;
+          const t = detectTopic(m.text);
+          if (t) counts[t.label] = (counts[t.label] || 0) + 1;
+        }));
+        return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      }, [sessions]);
+      const maxTopic = topicCounts[0]?.[1] || 1;
+
+      const barColor = (score) => ['bg-rose-300', 'bg-amber-300', 'bg-stone-300', 'bg-sage-300', 'bg-sage-500'][score - 1];
+
+      return (
+        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-10">
+          <div className="flex items-end justify-between gap-4 flex-wrap">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold">마음 기록</h1>
+              <p className="text-stone-500 mt-1">상담을 시작할 때 고른 기분이 여기에 쌓여요.</p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setResetOpen(true)}>예시 데이터로 되돌리기</Button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 mt-6">
+            {[
+              { label: '최근 평균 기분', value: avg ? `${getMood(Math.round(avg)).emoji} ${avg.toFixed(1)}` : '–' },
+              { label: '나눈 상담', value: `${sessions.length}번` },
+              { label: '꺼낸 이야기', value: `${userMsgCount}개` },
+            ].map((s) => (
+              <Card key={s.label} className="p-4 sm:p-5">
+                <p className="text-xs sm:text-sm text-stone-500">{s.label}</p>
+                <p className="text-xl sm:text-2xl font-bold mt-1">{s.value}</p>
+              </Card>
+            ))}
+          </div>
+
+          <div className="grid lg:grid-cols-[1.6fr_1fr] gap-4 mt-4">
+            <Card className="p-5 sm:p-6">
+              <h2 className="font-bold">최근 14번의 기분</h2>
+              {last14.length === 0 ? (
+                <EmptyState icon="book" title="기분 기록이 없어요" desc="홈에서 기분을 고르고 상담을 시작하면 기록돼요." />
+              ) : (
+                <div className="mt-6">
+                  <div className="h-48 flex items-end gap-1.5 sm:gap-2" role="img" aria-label={`최근 기분 평균 ${avg.toFixed(1)}점`}>
+                    {last14.map((log, i) => (
+                      <div key={i} className="flex-1 flex flex-col items-center justify-end h-full group">
+                        <span className="text-sm mb-1 opacity-0 group-hover:opacity-100 transition">{getMood(log.score).emoji}</span>
+                        <div className={`w-full rounded-t-lg ${barColor(log.score)} transition-all`} style={{ height: `${log.score * 20}%` }} title={`${formatDay(log.date)} · ${getMood(log.score).label}`} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-1.5 sm:gap-2 mt-2 border-t border-stone-100 pt-2">
+                    {last14.map((log, i) => (
+                      <span key={i} className="flex-1 text-center text-[10px] text-stone-400 truncate">{new Date(log.date).getDate()}일</span>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-3 mt-4 text-xs text-stone-500">
+                    {MOODS.map((m) => <span key={m.score} className="flex items-center gap-1"><span className={`w-2.5 h-2.5 rounded-sm ${barColor(m.score)}`} />{m.label}</span>)}
+                  </div>
+                </div>
+              )}
+            </Card>
+
+            <Card className="p-5 sm:p-6">
+              <h2 className="font-bold">자주 꺼낸 주제</h2>
+              {topicCounts.length === 0 ? (
+                <p className="text-sm text-stone-400 mt-4">상담에서 이야기를 나누면 주제가 모여요.</p>
+              ) : (
+                <ul className="mt-5 space-y-3">
+                  {topicCounts.map(([label, count]) => (
+                    <li key={label}>
+                      <div className="flex justify-between text-sm"><span>#{label}</span><span className="text-stone-400">{count}번</span></div>
+                      <div className="h-2 bg-stone-100 rounded-full mt-1.5 overflow-hidden"><div className="h-full bg-sage-400 rounded-full" style={{ width: `${(count / maxTopic) * 100}%` }} /></div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-6 rounded-2xl bg-sage-50 p-4 text-sm text-sage-800 leading-relaxed">
+                기분이 낮은 날이 이어진다면, 혼자 버티지 말고 가까운 정신건강복지센터나 전문가와 이야기해 보는 것도 좋아요.
+              </div>
+            </Card>
+          </div>
+
+          <Modal isOpen={resetOpen} onClose={() => setResetOpen(false)} title="예시 데이터로 되돌릴까요?" size="sm">
+            <p className="text-sm text-stone-600">지금까지 나눈 대화와 기분 기록이 지워지고, 처음 예시 데이터로 바뀌어요.</p>
+            <div className="flex gap-2 mt-5">
+              <Button variant="secondary" className="flex-1" onClick={() => setResetOpen(false)}>취소</Button>
+              <Button variant="danger" className="flex-1" onClick={() => { reset(); setResetOpen(false); }}>되돌리기</Button>
+            </div>
+          </Modal>
+        </main>
+      );
+    }
+
+    function NotFoundPage() {
+      return (
+        <main className="flex-1 flex items-center justify-center">
+          <EmptyState title="페이지를 찾을 수 없어요" action={<Link to="/" className="text-sage-700 font-semibold hover:underline">홈으로 가기</Link>} />
+        </main>
+      );
+    }
+
+    // ========================================
+    // 🚀 App Component
+    // ========================================
+    function Shell() {
+      const { path } = useRouter();
+      const isChat = path.startsWith('/chat');
+      return (
+        <div className={isChat ? 'h-[100dvh] flex flex-col overflow-hidden' : 'min-h-screen flex flex-col'}>
+          <Header />
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/chat" element={<ChatPage key="chat-index" />} />
+            <Route path="/chat/:id" element={<ChatPage key="chat-session" />} />
+            <Route path="/journal" element={<JournalPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+          <NoticeModal />
+        </div>
+      );
+    }
+
+    function App() {
+      return (
+        <Router>
+          <ChatProvider>
+            <Shell />
+          </ChatProvider>
+        </Router>
+      );
+    }
+
+    // ========================================
+    // Rendering
+    // ========================================
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
