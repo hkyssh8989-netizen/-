@@ -459,15 +459,70 @@
       return createSeedState();
     }
 
+    // ========================================
+    // 📡 서버(API) 통신
+    // ----------------------------------------
+    // node server.js 로 켠 서버가 있으면 OpenAI 가 진짜로 답하고,
+    // 서버 없이 열면(GitHub Pages 등) 미리 정해 둔 가짜 답변으로 동작한다 (연습 모드).
+    // ========================================
+    const API_BASE_URL = '/api';
+
+    // 연결 상태: checking(확인 중) · live(OpenAI 연결) · nokey(서버는 있는데 키 없음) · mock(서버 없음)
+    const MODE_INFO = {
+      checking: { label: '연결 확인 중…', dot: 'bg-stone-300', text: 'text-stone-500' },
+      live: { label: 'AI 상담사와 연결됐어요', dot: 'bg-sage-500', text: 'text-sage-600' },
+      nokey: { label: '서버에 OpenAI 키가 없어요', dot: 'bg-amber-400', text: 'text-amber-700' },
+      mock: { label: '연습 모드 · 정해 둔 답변', dot: 'bg-stone-400', text: 'text-stone-500' },
+    };
+
+    // 서버가 없다는 뜻의 응답 (정적 서버·GitHub Pages 는 /api 주소를 몰라 404·405 를 준다)
+    class NoServerError extends Error {}
+
+    // 이 대화를 서버로 보내고 상담사 답을 받아 온다 → { text, crisis }
+    async function requestAiReply(session, text) {
+      const history = session.messages
+        .filter((m) => (m.role === 'user' || m.role === 'ai') && m.text.trim())
+        .map((m) => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.text }));
+      history.push({ role: 'user', content: text });
+
+      let res;
+      try {
+        res = await fetch(`${API_BASE_URL}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ counselorId: session.counselorId, mood: session.mood ?? null, messages: history }),
+        });
+      } catch (e) {
+        throw new Error('서버에 연결하지 못했어요. 서버(node server.js)가 켜져 있는지 확인해 주세요.');
+      }
+      if (res.status === 404 || res.status === 405) throw new NoServerError();
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.success) throw new Error((data && data.error) || `서버에서 오류가 났어요 (${res.status}).`);
+      return { text: data.reply, crisis: Boolean(data.crisis) };
+    }
+
     const ChatContext = createContext(null);
 
     function ChatProvider({ children }) {
       const [state, dispatch] = useReducer(chatReducer, null, loadState);
       const [typingSessionId, setTypingSessionId] = useState(null);
+      const [mode, setMode] = useState('checking');
       const timers = useRef([]);
+      const stateRef = useRef(state);
+      const modeRef = useRef(mode);
+      stateRef.current = state;
+      modeRef.current = mode;
 
       useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }, [state]);
       useEffect(() => () => timers.current.forEach((t) => { clearTimeout(t); clearInterval(t); }), []);
+
+      // 처음 열 때 서버가 있는지, 키가 있는지 확인한다
+      useEffect(() => {
+        fetch(`${API_BASE_URL}/health`)
+          .then((res) => (res.ok ? res.json() : Promise.reject()))
+          .then((data) => setMode(data && data.data && data.data.hasKey ? 'live' : 'nokey'))
+          .catch(() => setMode('mock'));
+      }, []);
 
       const createSession = useCallback((counselorId, mood) => {
         const counselor = getCounselor(counselorId);
@@ -481,32 +536,64 @@
         return session.id;
       }, []);
 
-      // 가짜 AI: 잠깐 "생각하는" 시간을 두고, 한 글자씩 써 내려가듯 답한다
-      const sendMessage = useCallback((sessionId, counselorId, text) => {
+      // 받은 답을 한 글자씩 써 내려가듯 보여 준다
+      const streamReply = useCallback((sessionId, reply) => {
+        const messageId = uid();
+        dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: messageId, role: 'ai', text: '', time: Date.now(), streaming: true, crisis: reply.crisis } });
+        let shown = 0;
+        const stream = setInterval(() => {
+          shown += 2;
+          const done = shown >= reply.text.length;
+          dispatch({ type: 'UPDATE_MESSAGE', sessionId, messageId, patch: { text: reply.text.slice(0, shown), streaming: !done } });
+          if (done) { clearInterval(stream); setTypingSessionId(null); }
+        }, 28);
+        timers.current.push(stream);
+      }, []);
+
+      // 메시지 보내기: 위기 단어는 바로 안전 안내, 그 밖에는 서버(OpenAI)에 묻고, 서버가 없으면 가짜 답변
+      const sendMessage = useCallback(async (sessionId, text) => {
+        const session = stateRef.current.sessions.find((s) => s.id === sessionId);
+        if (!session) return;
         dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: uid(), role: 'user', text, time: Date.now() } });
         setTypingSessionId(sessionId);
-        const reply = buildMockReply(text, counselorId);
+        const startedAt = Date.now();
+
+        let reply = null;
+        let error = null;
+        if (isCrisis(text) || modeRef.current === 'mock') {
+          reply = buildMockReply(text, session.counselorId);
+        } else {
+          try {
+            reply = await requestAiReply(session, text);
+          } catch (err) {
+            if (err instanceof NoServerError) {
+              setMode('mock');
+              reply = buildMockReply(text, session.counselorId);
+            } else {
+              error = err.message;
+            }
+          }
+        }
+
+        // 답이 너무 빨리 와도 "쓰는 중" 점이 잠깐은 보이게 한다
+        const minThinking = reply && modeRef.current === 'mock' ? 900 + Math.random() * 900 : 500;
         const wait = setTimeout(() => {
-          const messageId = uid();
-          dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: messageId, role: 'ai', text: '', time: Date.now(), streaming: true, crisis: reply.crisis } });
-          let shown = 0;
-          const stream = setInterval(() => {
-            shown += 2;
-            const done = shown >= reply.text.length;
-            dispatch({ type: 'UPDATE_MESSAGE', sessionId, messageId, patch: { text: reply.text.slice(0, shown), streaming: !done } });
-            if (done) { clearInterval(stream); setTypingSessionId(null); }
-          }, 28);
-          timers.current.push(stream);
-        }, 900 + Math.random() * 900);
+          if (error) {
+            dispatch({ type: 'ADD_MESSAGE', sessionId, message: { id: uid(), role: 'error', text: error, time: Date.now() } });
+            setTypingSessionId(null);
+          } else {
+            streamReply(sessionId, reply);
+          }
+        }, Math.max(0, minThinking - (Date.now() - startedAt)));
         timers.current.push(wait);
-      }, []);
+      }, [streamReply]);
 
       const deleteSession = useCallback((id) => dispatch({ type: 'DELETE_SESSION', id }), []);
       const reset = useCallback(() => dispatch({ type: 'RESET' }), []);
 
       const value = useMemo(
-        () => ({ ...state, typingSessionId, createSession, sendMessage, deleteSession, reset }),
-        [state, typingSessionId, createSession, sendMessage, deleteSession, reset]
+        () => ({ ...state, typingSessionId, mode, createSession, sendMessage, deleteSession, reset }),
+        [state, typingSessionId, mode, createSession, sendMessage, deleteSession, reset]
       );
       return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
     }
@@ -573,7 +660,7 @@
         <Modal isOpen={open} onClose={close} title="시작하기 전에 꼭 읽어 주세요">
           <div className="space-y-3 text-sm text-stone-600 leading-relaxed">
             <p className="flex gap-2"><Icon name="shield" className="w-5 h-5 text-sage-600 shrink-0" />마음쉼표의 AI 상담사는 마음을 정리하도록 돕는 대화 친구예요. 전문의의 진료나 심리 치료를 대신하지 않아요.</p>
-            <p className="flex gap-2"><Icon name="list" className="w-5 h-5 text-sage-600 shrink-0" />대화 내용은 이 브라우저에만 저장돼요. 지금은 연습용이라 AI 답변도 미리 정해 둔 가짜 답변이에요.</p>
+            <p className="flex gap-2"><Icon name="list" className="w-5 h-5 text-sage-600 shrink-0" />대화 기록은 이 브라우저에 저장돼요. 서버가 켜져 있으면 답을 만들 때 대화가 OpenAI로 보내지고, 서버 없이 열면 미리 정해 둔 연습용 답변이 나와요.</p>
             <CrisisCard compact />
           </div>
           <Button className="w-full mt-5" onClick={close}>알겠어요, 시작할게요</Button>
@@ -761,6 +848,17 @@
 
     // ---------- 상담: 말풍선 ----------
     function MessageBubble({ message, counselor }) {
+      // 서버 오류 안내는 상담사 말풍선과 다르게, 가운데에 작은 안내 상자로 보여 준다
+      if (message.role === 'error') {
+        return (
+          <div className="flex justify-center animate-rise" role="alert">
+            <div className="max-w-md text-center text-sm bg-amber-50 border border-amber-200 text-amber-800 rounded-2xl px-4 py-2.5">
+              ⚠️ {message.text}
+              <p className="text-xs text-amber-600 mt-1">내가 보낸 말은 그대로 있어요. 잠시 뒤 다시 보내 주세요.</p>
+            </div>
+          </div>
+        );
+      }
       const isUser = message.role === 'user';
       return (
         <div className={`flex gap-2.5 animate-rise ${isUser ? 'justify-end' : 'justify-start'}`}>
@@ -863,7 +961,7 @@
     // ---------- 상담 페이지 ----------
     function ChatPage() {
       const { id } = useParams();
-      const { sessions, sendMessage, typingSessionId, deleteSession, createSession } = useChat();
+      const { sessions, sendMessage, typingSessionId, deleteSession, createSession, mode } = useChat();
       const { navigate } = useRouter();
       const [drawerOpen, setDrawerOpen] = useState(false);
       const [breathOpen, setBreathOpen] = useState(false);
@@ -935,7 +1033,7 @@
                   <Avatar counselor={counselor} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-tight">{counselor.name} <span className="text-xs font-normal text-stone-500">{counselor.role}</span></p>
-                    <p className="text-xs text-sage-600 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-sage-500" />{isTyping ? '답을 쓰고 있어요…' : '지금 대화할 수 있어요'}</p>
+                    <p className={`text-xs flex items-center gap-1 ${MODE_INFO[mode].text}`}><span className={`w-1.5 h-1.5 rounded-full ${MODE_INFO[mode].dot}`} />{isTyping ? '답을 쓰고 있어요…' : MODE_INFO[mode].label}</p>
                   </div>
                   <IconButton icon="wind" label="호흡 도우미" onClick={() => setBreathOpen(true)} />
                   <IconButton icon="list" label="대화 정리" onClick={() => setSummaryOpen(true)} />
@@ -944,7 +1042,7 @@
                 {/* 메시지 목록 */}
                 <div className="flex-1 min-h-0 overflow-y-auto scroll-soft px-3 sm:px-6 py-6" aria-live="polite">
                   <div className="max-w-3xl mx-auto space-y-4">
-                    <p className="text-center text-xs text-stone-400">{formatDay(session.createdAt)} · 대화는 이 브라우저에만 저장돼요</p>
+                    <p className="text-center text-xs text-stone-400">{formatDay(session.createdAt)} · {mode === 'mock' ? '연습 모드라 미리 정해 둔 답변이 나와요' : '대화는 이 브라우저에 저장되고, 답을 만들 때만 서버로 보내져요'}</p>
                     {session.messages.map((m) => <MessageBubble key={m.id} message={m} counselor={counselor} />)}
                     {isTyping && !session.messages.some((m) => m.streaming) && <TypingBubble counselor={counselor} />}
                     <div ref={bottomRef} />
@@ -955,11 +1053,11 @@
                 <div className="shrink-0 px-3 sm:px-6 pb-4 pt-2">
                   <div className="max-w-3xl mx-auto">
                     {!hasUserMsg && (
-                      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1">
-                        {QUICK_STARTS.map((q) => <Chip key={q} className="shrink-0" onClick={() => sendMessage(session.id, session.counselorId, q)}>{q}</Chip>)}
+                      <div className="flex gap-2 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]">
+                        {QUICK_STARTS.map((q) => <Chip key={q} className="shrink-0" onClick={() => sendMessage(session.id, q)}>{q}</Chip>)}
                       </div>
                     )}
-                    <ChatInput disabled={isTyping} onSend={(text) => sendMessage(session.id, session.counselorId, text)} />
+                    <ChatInput disabled={isTyping} onSend={(text) => sendMessage(session.id, text)} />
                     <p className="text-[11px] text-stone-400 text-center mt-2">AI 상담사는 실수할 수 있어요. 위급할 때는 109로 전화해 주세요.</p>
                   </div>
                 </div>

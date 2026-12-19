@@ -1,0 +1,14 @@
+{
+  "name": "maeum-shimpyo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "마음쉼표: OpenAI 로 상담 답변을 받아 주는 내 서버",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "openai": "^7.77.0"
+  }
+}
