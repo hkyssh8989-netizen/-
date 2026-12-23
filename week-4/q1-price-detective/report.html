@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>탐정 보고서 — 시계 · 폴드8 · 운동화 구매 판단</title>
+<style>
+  :root {
+    --paper: #fbf7f2;
+    --ink: #2b2522;
+    --muted: #7a6f68;
+    --line: #e6ddd4;
+    --accent: #b5636b;
+    --head: #f4e7e3;
+    --buy: #2f7a4f;
+    --buy-bg: #e5f2ea;
+    --wait: #a86b12;
+    --wait-bg: #fbf0dc;
+    --other: #a33b3b;
+    --other-bg: #f8e3e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 48px 24px 80px; }
+  header { border-bottom: 2px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }
+  .eyebrow { font-size: 13px; letter-spacing: .15em; color: var(--accent); font-weight: 700; }
+  h1 { font-size: 32px; margin: 6px 0 8px; letter-spacing: -0.02em; }
+  .meta { color: var(--muted); font-size: 14px; }
+
+  /* 요약 */
+  .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 12px; }
+  .sum { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; border-top: 5px solid var(--buy); }
+  .sum .n { font-size: 12px; color: var(--muted); font-weight: 700; letter-spacing: .08em; }
+  .sum h3 { margin: 4px 0 10px; font-size: 17px; }
+  .sum .where { font-size: 15px; margin: 10px 0 4px; }
+  .sum .price { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sum p { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .sum a { color: var(--accent); font-size: 14px; }
+
+  nav.toc { margin: 22px 0 8px; font-size: 14px; color: var(--muted); }
+  nav.toc a { color: var(--ink); margin-right: 14px; }
+
+  /* 물건 섹션 */
+  section.item { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .item-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; }
+  .item-head .num { font-size: 14px; font-weight: 800; color: #fff; background: var(--ink); border-radius: 6px; padding: 2px 9px; }
+  .item-head h2 { margin: 0; font-size: 24px; letter-spacing: -0.01em; }
+  .item-sub { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+  h3.part { font-size: 17px; margin: 28px 0 10px; }
+
+  .table-scroll { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; min-width: 720px; font-size: 15px; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--head); font-size: 14px; }
+  tbody th { font-weight: 600; color: var(--muted); width: 140px; white-space: nowrap; }
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
+  td small { color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+  .big { font-size: 18px; font-weight: 800; }
+  .best { color: var(--buy); }
+  .na { color: #b0a59d; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .b-buy { background: var(--buy-bg); color: var(--buy); }
+  .b-wait { background: var(--wait-bg); color: var(--wait); }
+  .b-other { background: var(--other-bg); color: var(--other); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .card .shot { height: 260px; overflow: hidden; border-bottom: 1px solid var(--line); background: #f3eee8; }
+  .card .shot img { width: 100%; display: block; }
+  .card .noimg { height: 260px; display: grid; place-items: center; background: #f3eee8; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); text-align: center; padding: 0 16px; }
+  .card .body { padding: 16px 20px 18px; }
+  .card h4 { margin: 0 0 8px; font-size: 17px; }
+  .card ul { margin: 12px 0 0; padding-left: 18px; font-size: 15px; }
+  .card li { margin-bottom: 6px; }
+  .card a { color: var(--accent); font-size: 14px; }
+
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 720px) { .pc { grid-template-columns: 1fr; } }
+  .pc > div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 22px; }
+  .pc h4 { margin: 0 0 10px; font-size: 16px; }
+  .pc ol { margin: 0; padding-left: 20px; }
+  .pc li { margin-bottom: 8px; }
+  .pc small { color: var(--muted); }
+
+  details { margin-top: 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+  details summary { cursor: pointer; font-weight: 600; }
+  details table { min-width: 0; font-size: 14px; margin-top: 10px; }
+  details td, details th { padding: 8px 10px; }
+
+  footer { margin-top: 56px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">탐정 보고서</div>
+    <h1>시계 · 폴드8 · 운동화, 어디서 언제 살까?</h1>
+    <div class="meta">조사일 2026-12-24 (목) · 근거: 탐정수첩.md · 장바구니·로그인·결제는 하지 않았어요</div>
+  </header>
+
+  <div class="summary">
+    <div class="sum">
+      <div class="n">물건 1</div>
+      <h3>로이드 어썸 오벌 시계 – 블라썸 핑크</h3>
+      <span class="badge b-buy">지금 사라</span>
+      <div class="where">이랜드몰</div>
+      <div class="price">109,130원</div>
+      <p>공식몰보다 19,870원 싸요. 연말 전에 받아야 하면 쿠팡(113,400원, 12/26 도착)이 4,270원 더 내고 빨리 받는 방법이에요.</p>
+      <a href="#item1">자세히 ↓</a>
+    </div>
+    <div class="sum">
+      <div class="n">물건 2</div>
+      <h3>갤럭시 Z 폴드8 자급제 – 라벤더 256GB</h3>
+      <span class="badge b-buy">지금 사라</span>
+      <div class="where">쿠팡</div>
+      <div class="price">2,091,400원</div>
+      <p>삼성닷컴보다 117,300원 싸고, 내일(12/25) 도착해요. 쿠폰을 못 받으면 2,141,400원이에요.</p>
+      <a href="#item2">자세히 ↓</a>
+    </div>
+    <div class="sum">
+      <div class="n">물건 3</div>
+      <h3>디스커버리 브릭 – 브라운 (DXSH3111N-BRS)</h3>
+      <span class="badge b-buy">지금 사라</span>
+      <div class="where">디스커버리 공식몰</div>
+      <div class="price">92,650원 <small style="font-size:14px;font-weight:400;color:var(--muted)">쿠폰가</small></div>
+      <p>15% 쿠폰이 1/6에 끝나요. 무료배송·무료반품이라 사이즈가 안 맞아도 부담이 적어요.</p>
+      <a href="#item3">자세히 ↓</a>
+    </div>
+  </div>
+  <p class="note">도착 예상일 중 「내 계산」은 쇼핑몰의 출고 조건으로 계산한 날짜예요 (12/25 공휴일 반영). 광고·협찬·운영진·이벤트 참여 리뷰는 빼고 정리했어요.</p>
+
+  <!-- ===================== 물건 1 ===================== -->
+  <section class="item" id="item1">
+    <div class="item-head"><span class="num">1</span><h2>로이드 어썸 오벌 시계 – 블라썸 핑크</h2></div>
+    <div class="item-sub">LL2G25803X / LL2G25803XGP · 핑크골드 케이스 · 핑크 가죽줄 · 약 20×30mm · 정가 129,000원</div>
+
+    <h3 class="part">판매처 비교표</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>이랜드몰</th><th>쿠팡</th><th>로이드 공식몰</th><th>G마켓</th></tr></thead>
+        <tbody>
+          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span><br><small>가장 싸게</small></td><td><span class="badge b-buy">지금 사라</span><br><small>빨리 받고 싶으면</small></td><td><span class="badge b-other">다른 걸 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>상품 가격</th><td class="num">129,000원 → <b>109,130원</b> (15%)</td><td class="num">129,000원 → <b>113,400원</b> (12%)</td><td class="num">129,000원 (할인 없음)</td><td class="na">109,650원 (검색 요약, 직접 확인 못 함)</td></tr>
+          <tr><th>배송비</th><td>무료 <small>(제주 +3,000원)</small></td><td>무료 <small>(CJ대한통운)</small></td><td>무료</td><td class="na">확인 못 함</td></tr>
+          <tr><th>최종 가격</th><td class="num big best">109,130원</td><td class="num big">113,400원</td><td class="num big">129,000원</td><td class="na">확인 못 함</td></tr>
+          <tr><th>도착 예상</th><td>12/31 ~ 1/2쯤 <small>(12/30까지 발송, 내 계산)</small></td><td class="best"><b>12/26(토)</b> <small>(쿠팡 표시)</small></td><td>12/26 ~ 28쯤 <small>(오늘출발, 내 계산)</small></td><td class="na">확인 못 함</td></tr>
+          <tr><th>별점</th><td>★ 5.0</td><td>★ 약 4.7 <small>(최고 67% · 좋음 33%)</small></td><td>★ 5.0</td><td class="na">—</td></tr>
+          <tr><th>리뷰 수</th><td>1개</td><td>3개 <small>(별점만, 글 없음)</small></td><td>11개 <small>(실제 구매자 5 · 광고·운영진 6)</small></td><td class="na">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="part">판매처별 판단과 이유</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="shot"><img src="screenshots/02_이랜드몰_어썸오벌_블라썸핑크.png" alt="이랜드몰 상품 페이지"></div>
+        <div class="body">
+          <h4>이랜드몰</h4><span class="badge b-buy">지금 사라</span>
+          <ul>
+            <li>직접 확인한 곳 중 <b>가장 싸요</b> (109,130원, 무료배송).</li>
+            <li>같은 모델이라 공식몰과 물건 차이가 없어요.</li>
+            <li>어썸 오벌은 요즘 품절이 잇따라서 재고가 있을 때 사는 게 안전해요.</li>
+            <li>단, 도착이 연말·새해 사이예요.</li>
+          </ul>
+          <p><a href="https://www.elandmall.co.kr/i/item?itemNo=2604352679&lowerVendNo=LV23036858" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/07_쿠팡_어썸오벌_블라썸핑크.jpg" alt="쿠팡 상품 페이지"></div>
+        <div class="body">
+          <h4>쿠팡</h4><span class="badge b-buy">지금 사라</span> <small style="color:var(--muted)">빨리 받고 싶으면</small>
+          <ul>
+            <li><b>12/26(토) 도착</b>이라 연말 선물로 쓸 수 있어요.</li>
+            <li>이랜드몰보다 4,270원 비싸지만, 공식몰보다는 15,600원 싸요.</li>
+            <li>판매자가 로이드 동성로점(판매자 평가 99%)이에요.</li>
+            <li>「단 2개 남음」 표시가 있어요. 리뷰 3개는 별점만 있고 글이 없어요.</li>
+          </ul>
+          <p><a href="https://www.coupang.com/vp/products/9468096470?itemId=28178763059&vendorItemId=95133431482" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/01_로이드공식몰_어썸오벌_블라썸핑크.png" alt="로이드 공식몰 상품 페이지"></div>
+        <div class="body">
+          <h4>로이드 공식몰</h4><span class="badge b-other">다른 걸 사라</span>
+          <ul>
+            <li>같은 물건이 이랜드몰보다 <b>19,870원</b>, 쿠팡보다 <b>15,600원 비싸요</b>.</li>
+            <li>「오늘출발」이라 빠르지만, 쿠팡도 12/26에 도착해서 빠른 것도 장점이 아니에요.</li>
+            <li>예전에 99,000원 세일을 한 적이 있어요. 공식몰에서 사고 싶다면 세일을 기다리세요.</li>
+          </ul>
+          <p><a href="https://www.lloydgift.com/productDetail/searchProductDetail?styleNo=PR202603300007052&brandCd=LL" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="noimg">캡처 없음<br>봇 확인 화면 때문에 상품 페이지를 열지 못했어요</div>
+        <div class="body">
+          <h4>G마켓</h4><span class="badge b-other">다른 걸 사라</span>
+          <ul>
+            <li>가격·재고·도착일을 직접 확인하지 못했어요.</li>
+            <li>검색 요약 가격도 이랜드몰보다 비싸요.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="part">리뷰 요약 <small style="font-weight:400;color:var(--muted)">실제 구매자 6명</small></h3>
+    <div class="pc">
+      <div><h4>👍 좋은 점</h4><ol>
+        <li><b>색이 예뻐요.</b> 핑크 가죽에 파란 바늘, 봄·벚꽃 느낌.</li>
+        <li><b>단순하면서 고급스러워요.</b> 둥근 테두리와 가죽줄.</li>
+        <li><b>선물 반응이 좋아요.</b> 딸·조카 선물 후기 여럿.</li>
+      </ol></div>
+      <div><h4>👎 아쉬운 점</h4><ol>
+        <li><b>품절이 잦아요.</b> "품절이라 기다려서 샀다"는 후기.</li>
+        <li><b>리뷰가 적어요.</b> 장기 사용 후기가 아직 없어요.</li>
+        <li><b>광고 리뷰 비중이 커요.</b> 공식몰 리뷰 11개 중 6개.</li>
+      </ol><p><small>실제 구매자 리뷰에는 불만이 없어서 조사 중 발견한 주의점으로 적었어요.</small></p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 물건 2 ===================== -->
+  <section class="item" id="item2">
+    <div class="item-head"><span class="num">2</span><h2>삼성 갤럭시 Z 폴드8 자급제 – 라벤더 256GB</h2></div>
+    <div class="item-sub">SM-F971NLVPKOO · 2026년 7월 출시 · 201g · 출고가 2,278,100원 · 사진으로 용량을 알 수 없어 기본 256GB로 조사</div>
+
+    <h3 class="part">판매처 비교표</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>쿠팡</th><th>삼성닷컴 (공식)</th></tr></thead>
+        <tbody>
+          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>상품 가격</th><td class="num">2,278,100원 → 2,141,400원 → 쿠폰 -50,000원 = <b>2,091,400원</b></td><td class="num">2,278,100원 → 혜택가 <b>2,208,700원</b> (즉시할인 3%)<br><small>삼성카드면 2,142,439원</small></td></tr>
+          <tr><th>배송비</th><td>무료 <small>(로켓배송)</small></td><td>일반배송비 표시 없음 <small>(수도권 오늘보장 5,000원)</small></td></tr>
+          <tr><th>최종 가격</th><td class="num big best">2,091,400원</td><td class="num big">2,208,700원</td></tr>
+          <tr><th>도착 예상</th><td class="best"><b>내일 12/25(금)</b> <small>(서울·경기, 쿠팡 표시)</small></td><td class="na">일반배송 도착일 표시 없음 <small>(수도권 오늘보장 가능)</small></td></tr>
+          <tr><th>별점</th><td>★ 약 4.9 <small>(최고 95%)</small></td><td>★ 4.9</td></tr>
+          <tr><th>리뷰 수</th><td>7,200개 <small>(전 색상·용량 합산)</small></td><td>9,480건 <small>(전 색상·용량 합산, 베스트 리뷰 대부분 이벤트 참여)</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">참고: 다나와 최저가도 쿠팡 2,091,400원이에요 (11번가 2,097,700원 · G마켓 2,099,910원, 모두 무료배송). 쿠팡 쿠폰을 로그인해야 받는지는 확인하지 않았어요.</p>
+
+    <h3 class="part">판매처별 판단과 이유</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="shot"><img src="screenshots/04_쿠팡_폴드8_라벤더.jpg" alt="쿠팡 상품 페이지"></div>
+        <div class="body">
+          <h4>쿠팡</h4><span class="badge b-buy">지금 사라</span>
+          <ul>
+            <li>다나와 기준 <b>최저가</b>이고 출고가보다 186,700원 싸요.</li>
+            <li>판매자가 쿠팡(주)라 믿을 만하고, <b>내일 도착</b>해요.</li>
+            <li>폰이 지금 필요하다면 더 기다릴 이유가 크지 않아요.</li>
+            <li>급하지 않다면: 새 S 시리즈가 나오면 더 내려갈 수도 있어요 (추측).</li>
+          </ul>
+          <p><a href="https://www.coupang.com/vp/products/9640170508?itemId=28803754026&vendorItemId=95739034493" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/03_삼성닷컴_폴드8_라벤더.png" alt="삼성닷컴 상품 페이지"></div>
+        <div class="body">
+          <h4>삼성닷컴 (공식)</h4><span class="badge b-other">다른 걸 사라</span>
+          <ul>
+            <li>쿠팡보다 <b>117,300원 비싸요</b>. 삼성카드 할인을 받아도 51,039원 비싸요.</li>
+            <li>월·화·수 구매 시 신세계 상품권 3만원을 받아도 쿠팡이 더 싸요.</li>
+            <li>리뷰 9,480건 중 위쪽 베스트 리뷰는 대부분 이벤트 참여 리뷰라 참고만 했어요.</li>
+          </ul>
+          <p><a href="https://www.samsung.com/sec/smartphones/galaxy-z-fold8/buy/" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="part">리뷰 요약 <small style="font-weight:400;color:var(--muted)">「#삼성전자이벤트참여」 리뷰 제외</small></h3>
+    <div class="pc">
+      <div><h4>👍 좋은 점</h4><ol>
+        <li><b>가벼워요.</b> 201g, 예전 폴드보다 얇고 가볍다는 후기가 가장 많아요 (쿠팡 「가벼워요」 67%).</li>
+        <li><b>4:3 넓은 화면.</b> 영상·웹서핑·멀티태스킹이 편해요.</li>
+        <li><b>배터리가 넉넉해요.</b> 하루 종일 써도 저녁까지 남는다는 후기 여럿.</li>
+      </ol></div>
+      <div><h4>👎 아쉬운 점</h4><ol>
+        <li><b>카메라가 평범해요.</b> 망원이 없고, 쿠팡 통계 53%가 「보통이에요」.</li>
+        <li><b>새 비율에 적응이 필요해요.</b> 앱마다 회전 방식이 다르고, 짧고 넓어서 세로 콘텐츠·그립감이 불편하다는 의견.</li>
+        <li><b>비싸요.</b> 200만 원이 넘고 충전기가 없어요 (가성비 「적당한 편」 70%).</li>
+      </ol><p><small>매장에서 직접 쥐어 보고 사라는 의견이 있어요.</small></p></div>
+    </div>
+  </section>
+
+  <!-- ===================== 물건 3 ===================== -->
+  <section class="item" id="item3">
+    <div class="item-head"><span class="num">3</span><h2>디스커버리 익스페디션 브릭 – 브라운</h2></div>
+    <div class="item-sub">DXSH3111N-BRS · 공용 컵솔 스니커즈 · 굽 약 4cm · 2021년부터 나온 스테디셀러 · 정가 109,000원</div>
+
+    <h3 class="part">판매처 비교표</h3>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th></th><th>디스커버리 공식몰</th><th>무신사</th><th>쿠팡</th></tr></thead>
+        <tbody>
+          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>상품 가격</th><td class="num">109,000원 → 쿠폰가 <b>92,650원</b> <small>(15%, 12/11~1/6)</small></td><td class="num">109,000원 <small>(무신사 첫 구매면 20% 쿠폰 → 87,200원 예상)</small></td><td class="na">브라운(BRS) 없음 <small>— 다른 색은 판매자 상품 109,000 ~ 156,000원</small></td></tr>
+          <tr><th>배송비</th><td>무료 · 무료반품</td><td>무료 <small>(무신사 회원)</small></td><td class="na">—</td></tr>
+          <tr><th>최종 가격</th><td class="num big best">92,650원</td><td class="num big">109,000원</td><td class="na">—</td></tr>
+          <tr><th>도착 예상</th><td>12/26 ~ 31쯤 <small>(영업일 3일 내 출고, 내 계산)</small></td><td class="best"><b>12/26(토)</b> <small>(무신사 표시, 도착 확률 99%)</small></td><td class="na">—</td></tr>
+          <tr><th>별점</th><td>★ 4.9</td><td>★ 4.9</td><td class="na">—</td></tr>
+          <tr><th>리뷰 수</th><td>4,881개 <small>(전 색상 합산)</small></td><td>126개 <small>(BROWN만)</small></td><td class="na">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">공식몰 「쿠폰 받기」와 무신사 첫 구매 쿠폰은 로그인해야 받을 수 있는지 확인하지 않았어요. 쿠폰을 못 받으면 두 곳 모두 109,000원이에요.</p>
+
+    <h3 class="part">판매처별 판단과 이유</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="shot"><img src="screenshots/05_디스커버리공식몰_브릭_브라운.png" alt="디스커버리 공식몰 상품 페이지"></div>
+        <div class="body">
+          <h4>디스커버리 공식몰</h4><span class="badge b-buy">지금 사라</span>
+          <ul>
+            <li>쿠폰가 92,650원으로 무신사보다 <b>16,350원 싸요</b>.</li>
+            <li>15% 쿠폰은 <b>1/6에 끝나요</b>. 기다릴 이유가 없어요.</li>
+            <li>사이즈 후기가 엇갈리는 신발이라 <b>무료반품</b>이 큰 장점이에요.</li>
+            <li>「재입고 알림」 표시가 있어 원하는 사이즈가 있는지 먼저 확인하세요.</li>
+          </ul>
+          <p><a href="https://www.discovery-expedition.com/product-detail/DXSH3111N-BRS" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/06_무신사_브릭_브라운.jpg" alt="무신사 상품 페이지"></div>
+        <div class="body">
+          <h4>무신사</h4><span class="badge b-other">다른 걸 사라</span>
+          <ul>
+            <li>같은 신발이 공식몰 쿠폰가보다 16,350원 비싸요.</li>
+            <li><b>예외 1:</b> 무신사가 처음이면 첫 구매 20% 쿠폰으로 87,200원이 되어 더 쌀 수 있어요.</li>
+            <li><b>예외 2:</b> 12/26(토)까지 받아야 하면 무신사가 더 빨라요.</li>
+          </ul>
+          <p><a href="https://www.musinsa.com/products/3421241" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="shot"><img src="screenshots/08_쿠팡_브릭_검색결과.jpg" alt="쿠팡 브릭 검색 결과"></div>
+        <div class="body">
+          <h4>쿠팡</h4><span class="badge b-other">다른 걸 사라</span>
+          <ul>
+            <li>여러 검색어로 찾아봤지만 <b>브라운(BRS)이 없어요</b>. 디스커버리 공식 판매처도 없어요.</li>
+            <li>다른 색은 「백화점 정품」이라고 적은 판매자 상품이 <b>109,000~156,000원</b>이에요.</li>
+            <li>129,000원짜리를 할인 전 169,000원으로 표시해 23% 할인처럼 보이게 한 상품도 있어요. 공식 정가 109,000원보다 비싸요.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="part">리뷰 요약 <small style="font-weight:400;color:var(--muted)">광고 표시 리뷰 없음 · 별점 낮은 리뷰까지 읽음</small></h3>
+    <div class="pc">
+      <div><h4>👍 좋은 점</h4><ol>
+        <li><b>발이 편해요.</b> 「발이 편해요」 187명, 쿠션감 칭찬이 가장 많아요.</li>
+        <li><b>디자인이 예뻐요.</b> 「디자인이 예뻐요」 147명, 깔끔해서 코디하기 쉬워요.</li>
+        <li><b>키높이 효과.</b> 굽 약 4cm, 재구매 후기도 많아요.</li>
+      </ol></div>
+      <div><h4>👎 아쉬운 점</h4><ol>
+        <li><b>딱딱하고 안 늘어나요.</b> 인조가죽이라 발볼·발가락이 눌린다는 후기.</li>
+        <li><b>사이즈가 애매해요.</b> "엄지가 아프다"와 "헐떡거린다"가 둘 다 있어요.</li>
+        <li><b>마감 불량 후기.</b> 스크래치, 본드 자국, 검은 얼룩.</li>
+      </ol><p><small>별점 분포: 아주 좋아요 4,653 · 맘에 들어요 203 · 보통 14 · 그냥 그래요 5 · 별로 6</small></p></div>
+    </div>
+  </section>
+
+  <section class="item" id="playwright">
+    <div class="item-head"><span class="num">+</span><h2>Playwright로 다시 조사하기</h2></div>
+    <div class="item-sub">스크립트 <code>playwright_탐정/탐정_playwright.py</code> 가 크로미움 브라우저를 화면 없이 띄워 5곳을 자동으로 열고, 가격·배송·별점·리뷰 수를 읽고 캡처했어요 (2026-12-24 08:19 실행).</div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>쇼핑몰</th><th>Playwright 결과</th><th>읽어 온 값</th><th>Claude 브라우저 조사와 비교</th></tr></thead>
+        <tbody>
+          <tr><th>로이드 공식몰 (시계)</th><td><span class="badge b-buy">성공</span></td><td>129,000원 · 무료배송 · 오늘출발(2시 전) · ★5.0 · 리뷰 11개</td><td>똑같아요</td></tr>
+          <tr><th>이랜드몰 (시계)</th><td><span class="badge b-buy">성공</span></td><td>109,130원 · 무료배송 · 12/30까지 발송 · ★5 · 리뷰 1개</td><td>똑같아요</td></tr>
+          <tr><th>삼성닷컴 (폴드8)</th><td><span class="badge b-buy">성공</span></td><td>기준가 2,278,100원 → 혜택가 2,208,700원 · 일반배송비·도착일 표시 없음 · ★4.9 · 리뷰 9,480개 · 이벤트 리뷰 표시 16개</td><td>똑같아요</td></tr>
+          <tr><th>다나와 (폴드8)</th><td><span class="badge b-other">차단됨</span></td><td class="na">「Access Denied」 — 자동 프로그램 접속을 막아서 우회하지 않았어요</td><td class="na">Claude 브라우저로는 열렸어요</td></tr>
+          <tr><th>디스커버리 공식몰 (브릭)</th><td><span class="badge b-buy">성공</span></td><td>109,000원 → 쿠폰가 92,650원 · 무료배송/무료반품 · ★4.9 · 리뷰 4,881개</td><td>똑같아요</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">쿠팡·무신사도 Playwright 접속을 막아요(지난번 확인). 그래서 <b>자동 프로그램을 막지 않는 곳은 Playwright, 막는 곳은 Claude 브라우저</b>로 나눠서 조사했어요. 판단은 바뀌지 않았어요.</p>
+    <div class="cards">
+      <div class="card"><div class="shot"><img src="screenshots/playwright/P1_로이드공식몰_시계.png" alt="Playwright 캡처 로이드 공식몰"></div><div class="body"><h4>P1 · 로이드 공식몰</h4></div></div>
+      <div class="card"><div class="shot"><img src="screenshots/playwright/P2_이랜드몰_시계.png" alt="Playwright 캡처 이랜드몰"></div><div class="body"><h4>P2 · 이랜드몰</h4></div></div>
+      <div class="card"><div class="shot"><img src="screenshots/playwright/P3_삼성닷컴_폴드8.png" alt="Playwright 캡처 삼성닷컴"></div><div class="body"><h4>P3 · 삼성닷컴</h4></div></div>
+      <div class="card"><div class="shot"><img src="screenshots/playwright/P5_디스커버리공식몰_브릭.png" alt="Playwright 캡처 디스커버리 공식몰"></div><div class="body"><h4>P5 · 디스커버리 공식몰</h4></div></div>
+    </div>
+  </section>
+
+  <footer>
+    근거: 탐정수첩.md · 상품 페이지 직접 확인 (2026-12-24). 장바구니·로그인·결제는 하지 않았어요.<br>
+    쿠팡·무신사 캡처는 자동 캡처 프로그램(Playwright)이 막혀서 제 브라우저 화면을 저장했어요. G마켓은 봇 확인 화면 때문에 열지 못했고, 네이버쇼핑은 접근이 막혀 있어 조사하지 않았어요.<br>
+    가격·쿠폰·재고·배송일은 자주 바뀌니 사기 전에 상품 페이지에서 다시 확인하세요.
+  </footer>
+
+</div>
+</body>
+</html>
