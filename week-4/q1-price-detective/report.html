@@ -62,6 +62,24 @@
   .num { font-variant-numeric: tabular-nums; }
   .big { font-size: 18px; font-weight: 800; }
   .best { color: var(--buy); }
+  /* 제일 싼 곳: 칸 전체를 초록색으로 칠함 */
+  td.cheapest { background: #cfeedd; color: #1d5a37; box-shadow: inset 4px 0 0 #2f9e5f; }
+  td.cheapest::after { content: "💚 제일 쌈"; display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: #1d5a37; }
+  /* 가장 빠른 도착: 초록 대신 번개 표시 */
+  td.fast { font-weight: 600; }
+  td.fast::before { content: "⚡ "; }
+  .ok { color: #1d7a45; font-weight: 700; }
+  .warn { color: var(--wait); font-weight: 700; }
+  .no { color: var(--other); font-weight: 700; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+  .legend span.sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: #cfeedd; box-shadow: inset 3px 0 0 #2f9e5f; vertical-align: -2px; margin-right: 6px; }
+  /* 한 달 가격 변화 */
+  .hist { min-width: 560px; }
+  .hist td, .hist th { text-align: right; }
+  .hist th:first-child, .hist td:first-child { text-align: left; }
+  .hist .low { background: #cfeedd; color: #1d5a37; font-weight: 800; }
+  .down { color: #1d7a45; } .up { color: var(--other); }
+  .trend { margin: 10px 0 0; font-size: 15px; }
   .na { color: #b0a59d; }
   .note { font-size: 13px; color: var(--muted); margin-top: 8px; }
 
@@ -116,13 +134,13 @@
       <p>공식몰보다 19,870원 싸요. 연말 전에 받아야 하면 쿠팡(113,400원, 12/26 도착)이 4,270원 더 내고 빨리 받는 방법이에요.</p>
       <a href="#item1">자세히 ↓</a>
     </div>
-    <div class="sum">
+    <div class="sum" style="border-top-color:var(--wait)">
       <div class="n">물건 2</div>
       <h3>갤럭시 Z 폴드8 자급제 – 라벤더 256GB</h3>
-      <span class="badge b-buy">지금 사라</span>
+      <span class="badge b-wait">기다려라</span>
       <div class="where">쿠팡</div>
       <div class="price">2,091,400원</div>
-      <p>삼성닷컴보다 117,300원 싸고, 내일(12/25) 도착해요. 쿠폰을 못 받으면 2,141,400원이에요.</p>
+      <p>지금 최저가는 쿠팡이지만, 2주 전(12/8)엔 다나와 최저가가 1,991,790원이었어요. 연말에 오른 가격이라 급하지 않으면 기다리세요. 급하면 쿠팡(내일 도착).</p>
       <a href="#item2">자세히 ↓</a>
     </div>
     <div class="sum">
@@ -135,6 +153,7 @@
       <a href="#item3">자세히 ↓</a>
     </div>
   </div>
+  <div class="legend"><span><span class="sw"></span>초록 칸 = 직접 확인한 곳 중 최종 가격이 제일 싼 곳</span><span>⚡ = 가장 빨리 도착</span><span><b class="ok">✅</b> 모델명 일치 · <b class="warn">⚠️</b> 확인 못 함 · <b class="no">❌</b> 해당 상품 없음</span></div>
   <p class="note">도착 예상일 중 「내 계산」은 쇼핑몰의 출고 조건으로 계산한 날짜예요 (12/25 공휴일 반영). 광고·협찬·운영진·이벤트 참여 리뷰는 빼고 정리했어요.</p>
 
   <!-- ===================== 물건 1 ===================== -->
@@ -147,16 +166,27 @@
       <table>
         <thead><tr><th></th><th>이랜드몰</th><th>쿠팡</th><th>로이드 공식몰</th><th>G마켓</th></tr></thead>
         <tbody>
-          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span><br><small>가장 싸게</small></td><td><span class="badge b-buy">지금 사라</span><br><small>빨리 받고 싶으면</small></td><td><span class="badge b-other">다른 걸 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
-          <tr><th>상품 가격</th><td class="num">129,000원 → <b>109,130원</b> (15%)</td><td class="num">129,000원 → <b>113,400원</b> (12%)</td><td class="num">129,000원 (할인 없음)</td><td class="na">109,650원 (검색 요약, 직접 확인 못 함)</td></tr>
-          <tr><th>배송비</th><td>무료 <small>(제주 +3,000원)</small></td><td>무료 <small>(CJ대한통운)</small></td><td>무료</td><td class="na">확인 못 함</td></tr>
-          <tr><th>최종 가격</th><td class="num big best">109,130원</td><td class="num big">113,400원</td><td class="num big">129,000원</td><td class="na">확인 못 함</td></tr>
-          <tr><th>도착 예상</th><td>12/31 ~ 1/2쯤 <small>(12/30까지 발송, 내 계산)</small></td><td class="best"><b>12/26(토)</b> <small>(쿠팡 표시)</small></td><td>12/26 ~ 28쯤 <small>(오늘출발, 내 계산)</small></td><td class="na">확인 못 함</td></tr>
+          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span><br><small>가장 싸게</small></td><td><span class="badge b-buy">지금 사라</span><br><small>빨리 받고 싶으면</small></td><td><span class="badge b-other">다른 걸 사라</span></td><td><span class="badge b-wait">기다려라</span><br><small>직접 확인한 뒤에</small></td></tr>
+          <tr><th>모델명 확인</th><td><span class="ok">✅</span> 상품명에 LL2G25803XGP</td><td><span class="ok">✅</span> 상품명에 LL2G25803XGP</td><td><span class="ok">✅</span> LL2G25803X + 색상 「블라썸 핑크」</td><td><span class="warn">⚠️</span> 페이지를 못 열어 확인 못 함 <small>(다나와는 LL2G25803XGP로 묶음)</small></td></tr>
+          <tr><th>상품 가격</th><td class="num">129,000원 → <b>109,130원</b> (15%)</td><td class="num">129,000원 → <b>113,400원</b> (12%)</td><td class="num">129,000원 (할인 없음)</td><td class="na">104,170원 <small>(다나와 표시, 직접 확인 못 함)</small></td></tr>
+          <tr><th>배송비</th><td>무료 <small>(제주 +3,000원)</small></td><td>무료 <small>(CJ대한통운)</small></td><td>무료</td><td class="na">무료 <small>(다나와 표시)</small></td></tr>
+          <tr><th>최종 가격</th><td class="num big cheapest">109,130원</td><td class="num big">113,400원</td><td class="num big">129,000원</td><td class="na">104,170원? <small>(직접 확인 못 함)</small></td></tr>
+          <tr><th>도착 예상</th><td>12/31 ~ 1/2쯤 <small>(12/30까지 발송, 내 계산)</small></td><td class="fast"><b>12/26(토)</b> <small>(쿠팡 표시)</small></td><td>12/26 ~ 28쯤 <small>(오늘출발, 내 계산)</small></td><td class="na">확인 못 함</td></tr>
           <tr><th>별점</th><td>★ 5.0</td><td>★ 약 4.7 <small>(최고 67% · 좋음 33%)</small></td><td>★ 5.0</td><td class="na">—</td></tr>
           <tr><th>리뷰 수</th><td>1개</td><td>3개 <small>(별점만, 글 없음)</small></td><td>11개 <small>(실제 구매자 5 · 광고·운영진 6)</small></td><td class="na">—</td></tr>
         </tbody>
       </table>
     </div>
+
+    <h3 class="part">지난 한 달 가격 변화 <small style="font-weight:400;color:var(--muted)">다나와 「최저가 추이」 · 주마다 가장 싼 가격</small></h3>
+    <div class="table-scroll">
+      <table class="hist">
+        <thead><tr><th></th><th>12/1</th><th>12/8</th><th>12/15</th><th>12/22</th><th>오늘 12/24</th></tr></thead>
+        <tbody><tr><th>다나와 최저가</th><td class="num">106,060원</td><td class="num">105,350원</td><td class="num low">104,168원</td><td class="num">104,439원</td><td class="num">104,170원 <small>(G마켓)</small></td></tr></tbody>
+      </table>
+    </div>
+    <p class="trend">12/1보다 <b class="down">▼ 1,890원</b>. 한 달 내내 <b>104,000 ~ 106,000원</b> 사이로, <b>크게 떨어진 적은 없어요.</b> 기다려도 싸질 가능성이 낮아서 판단은 그대로예요. <small style="color:var(--muted)">(8월에 한 번 84,705원까지 내려간 기록이 있어요.)</small></p>
+    <p class="note">다나와 쇼핑몰별 최저가(오늘): G마켓 104,170 · SSG.COM 104,439 · 11번가 108,360 · <b>이랜드몰 109,130</b> · 롯데홈쇼핑 109,650 · 옥션 110,290 · <b>쿠팡 113,400</b> (모두 무료배송). 이랜드몰·쿠팡 가격은 제가 직접 확인한 값과 같아요. G마켓·SSG는 판매처 페이지를 직접 확인하지 못했어요.</p>
 
     <h3 class="part">판매처별 판단과 이유</h3>
     <div class="cards">
@@ -201,10 +231,11 @@
       <div class="card">
         <div class="noimg">캡처 없음<br>봇 확인 화면 때문에 상품 페이지를 열지 못했어요</div>
         <div class="body">
-          <h4>G마켓</h4><span class="badge b-other">다른 걸 사라</span>
+          <h4>G마켓</h4><span class="badge b-wait">기다려라</span> <small style="color:var(--muted)">직접 확인한 뒤에</small>
           <ul>
-            <li>가격·재고·도착일을 직접 확인하지 못했어요.</li>
-            <li>검색 요약 가격도 이랜드몰보다 비싸요.</li>
+            <li>다나와에는 <b>104,170원</b>으로 이랜드몰보다 4,960원 싸게 나와요.</li>
+            <li>하지만 G마켓 페이지가 봇 확인 화면으로 막혀 <b>판매자·모델명·재고를 확인하지 못했어요.</b></li>
+            <li>직접 열어서 판매자와 「LL2G25803XGP」가 맞는지 보고 사세요. 확인 전에는 이랜드몰이 안전해요.</li>
           </ul>
         </div>
       </div>
@@ -235,11 +266,12 @@
       <table>
         <thead><tr><th></th><th>쿠팡</th><th>삼성닷컴 (공식)</th></tr></thead>
         <tbody>
-          <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>판단</th><td><span class="badge b-wait">기다려라</span><br><small>급하면 여기서</small></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>모델명 확인</th><td><span class="ok">✅</span> 상품정보 「모델명/품번: SM-F971NLVPKOO」</td><td><span class="ok">✅</span> 페이지 제목에 SM-F971NLVPKOO</td></tr>
           <tr><th>상품 가격</th><td class="num">2,278,100원 → 2,141,400원 → 쿠폰 -50,000원 = <b>2,091,400원</b></td><td class="num">2,278,100원 → 혜택가 <b>2,208,700원</b> (즉시할인 3%)<br><small>삼성카드면 2,142,439원</small></td></tr>
           <tr><th>배송비</th><td>무료 <small>(로켓배송)</small></td><td>일반배송비 표시 없음 <small>(수도권 오늘보장 5,000원)</small></td></tr>
-          <tr><th>최종 가격</th><td class="num big best">2,091,400원</td><td class="num big">2,208,700원</td></tr>
-          <tr><th>도착 예상</th><td class="best"><b>내일 12/25(금)</b> <small>(서울·경기, 쿠팡 표시)</small></td><td class="na">일반배송 도착일 표시 없음 <small>(수도권 오늘보장 가능)</small></td></tr>
+          <tr><th>최종 가격</th><td class="num big cheapest">2,091,400원</td><td class="num big">2,208,700원</td></tr>
+          <tr><th>도착 예상</th><td class="fast"><b>내일 12/25(금)</b> <small>(서울·경기, 쿠팡 표시)</small></td><td class="na">일반배송 도착일 표시 없음 <small>(수도권 오늘보장 가능)</small></td></tr>
           <tr><th>별점</th><td>★ 약 4.9 <small>(최고 95%)</small></td><td>★ 4.9</td></tr>
           <tr><th>리뷰 수</th><td>7,200개 <small>(전 색상·용량 합산)</small></td><td>9,480건 <small>(전 색상·용량 합산, 베스트 리뷰 대부분 이벤트 참여)</small></td></tr>
         </tbody>
@@ -247,17 +279,27 @@
     </div>
     <p class="note">참고: 다나와 최저가도 쿠팡 2,091,400원이에요 (11번가 2,097,700원 · G마켓 2,099,910원, 모두 무료배송). 쿠팡 쿠폰을 로그인해야 받는지는 확인하지 않았어요.</p>
 
+    <h3 class="part">지난 한 달 가격 변화 <small style="font-weight:400;color:var(--muted)">다나와 「최저가 추이」 · 주마다 가장 싼 가격</small></h3>
+    <div class="table-scroll">
+      <table class="hist">
+        <thead><tr><th></th><th>12/1</th><th>12/8</th><th>12/15</th><th>12/22</th><th>오늘 12/24</th></tr></thead>
+        <tbody><tr><th>다나와 최저가</th><td class="num">2,042,490원</td><td class="num low">1,991,790원</td><td class="num">2,018,600원</td><td class="num">2,058,670원</td><td class="num">2,091,400원 <small>(쿠팡)</small></td></tr></tbody>
+      </table>
+    </div>
+    <p class="trend">지금이 한 달 최저보다 <b class="up">▲ 99,610원 비싸요</b>. <b>네, 떨어진 적 있어요.</b> 2주 전(12/8)에 1,991,790원까지 내려갔다가 연말에 다시 올랐어요. 11월 17일엔 1,896,440원까지 내려간 기록도 있어요. 그래서 판단을 <b>「지금 사라」 → 「기다려라」</b>로 바꿨어요.</p>
+    <p class="note">출시(7월) 2,270,000원 → 8월 2,141,400 → 9월 2,073,060 → 10월 1,990,990 → 11월 1,896,440 → 12월 1,991,790원 (달마다 가장 싼 가격). 이 기록에는 카드 할인 등 조건이 붙은 가격이 섞여 있을 수 있어요.</p>
+
     <h3 class="part">판매처별 판단과 이유</h3>
     <div class="cards">
       <div class="card">
         <div class="shot"><img src="screenshots/04_쿠팡_폴드8_라벤더.jpg" alt="쿠팡 상품 페이지"></div>
         <div class="body">
-          <h4>쿠팡</h4><span class="badge b-buy">지금 사라</span>
+          <h4>쿠팡</h4><span class="badge b-wait">기다려라</span> <small style="color:var(--muted)">급하면 여기서</small>
           <ul>
-            <li>다나와 기준 <b>최저가</b>이고 출고가보다 186,700원 싸요.</li>
-            <li>판매자가 쿠팡(주)라 믿을 만하고, <b>내일 도착</b>해요.</li>
-            <li>폰이 지금 필요하다면 더 기다릴 이유가 크지 않아요.</li>
-            <li>급하지 않다면: 새 S 시리즈가 나오면 더 내려갈 수도 있어요 (추측).</li>
+            <li>오늘 다나와 기준 <b>최저가</b>이고 출고가보다 186,700원 싸요.</li>
+            <li>하지만 <b>2주 전엔 약 10만 원 더 쌌어요</b> (12/8 1,991,790원). 지금은 연말에 오른 가격이에요.</li>
+            <li>한 달 동안 주마다 5만 원씩 오르내려서, 기다리면 다시 200만 원 아래로 내려올 가능성이 있어요.</li>
+            <li><b>예외:</b> 폰이 지금 꼭 필요하면 쿠팡에서 사세요. 판매자가 쿠팡(주)이고 <b>내일 도착</b>해요.</li>
           </ul>
           <p><a href="https://www.coupang.com/vp/products/9640170508?itemId=28803754026&vendorItemId=95739034493" target="_blank" rel="noopener">상품 페이지 ↗</a></p>
         </div>
@@ -302,16 +344,27 @@
         <thead><tr><th></th><th>디스커버리 공식몰</th><th>무신사</th><th>쿠팡</th></tr></thead>
         <tbody>
           <tr><th>판단</th><td><span class="badge b-buy">지금 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td><td><span class="badge b-other">다른 걸 사라</span></td></tr>
+          <tr><th>모델명 확인</th><td><span class="ok">✅</span> 상품코드 DXSH3111N-BRS</td><td><span class="ok">✅</span> 품번 DXSH3111N-BRS</td><td><span class="no">❌</span> BRS 상품 없음 <small>(BES·BLS 등 다른 색만)</small></td></tr>
           <tr><th>상품 가격</th><td class="num">109,000원 → 쿠폰가 <b>92,650원</b> <small>(15%, 12/11~1/6)</small></td><td class="num">109,000원 <small>(무신사 첫 구매면 20% 쿠폰 → 87,200원 예상)</small></td><td class="na">브라운(BRS) 없음 <small>— 다른 색은 판매자 상품 109,000 ~ 156,000원</small></td></tr>
           <tr><th>배송비</th><td>무료 · 무료반품</td><td>무료 <small>(무신사 회원)</small></td><td class="na">—</td></tr>
-          <tr><th>최종 가격</th><td class="num big best">92,650원</td><td class="num big">109,000원</td><td class="na">—</td></tr>
-          <tr><th>도착 예상</th><td>12/26 ~ 31쯤 <small>(영업일 3일 내 출고, 내 계산)</small></td><td class="best"><b>12/26(토)</b> <small>(무신사 표시, 도착 확률 99%)</small></td><td class="na">—</td></tr>
+          <tr><th>최종 가격</th><td class="num big cheapest">92,650원</td><td class="num big">109,000원</td><td class="na">—</td></tr>
+          <tr><th>도착 예상</th><td>12/26 ~ 31쯤 <small>(영업일 3일 내 출고, 내 계산)</small></td><td class="fast"><b>12/26(토)</b> <small>(무신사 표시, 도착 확률 99%)</small></td><td class="na">—</td></tr>
           <tr><th>별점</th><td>★ 4.9</td><td>★ 4.9</td><td class="na">—</td></tr>
           <tr><th>리뷰 수</th><td>4,881개 <small>(전 색상 합산)</small></td><td>126개 <small>(BROWN만)</small></td><td class="na">—</td></tr>
         </tbody>
       </table>
     </div>
     <p class="note">공식몰 「쿠폰 받기」와 무신사 첫 구매 쿠폰은 로그인해야 받을 수 있는지 확인하지 않았어요. 쿠폰을 못 받으면 두 곳 모두 109,000원이에요.</p>
+
+    <h3 class="part">지난 한 달 가격 변화 <small style="font-weight:400;color:var(--muted)">다나와 「최저가 추이」 · 주마다 가장 싼 가격 (배송비 포함)</small></h3>
+    <div class="table-scroll">
+      <table class="hist">
+        <thead><tr><th></th><th>12/1</th><th>12/8</th><th>12/15</th><th>12/22</th><th>오늘 12/24</th></tr></thead>
+        <tbody><tr><th>다나와 최저가</th><td class="num">92,790원</td><td class="num">86,680원</td><td class="num">86,680원</td><td class="num low">85,520원</td><td class="num low">85,520원 <small>(옥션)</small></td></tr></tbody>
+      </table>
+    </div>
+    <p class="trend">12/1보다 <b class="down">▼ 7,270원</b>. <b>네, 떨어졌어요.</b> 그리고 <b>지금이 한 달 중 가장 싸요.</b> 1년 동안 최저는 3월의 82,080원이라, 지금 가격은 1년 중에서도 낮은 편이에요 → 기다릴 이유가 없어요.</p>
+    <p class="note">다나와 쇼핑몰별 최저가(오늘, 배송비 포함): <b>옥션 85,520</b> · G마켓 85,530 · 11번가 92,180 · 롯데ON 92,650 · 롯데홈쇼핑 95,030 · GS SHOP 101,370. 옥션·G마켓은 오픈마켓 판매자 상품이고 판매처 페이지를 직접 확인하지 못했어요 (판매자·사이즈 재고·반품 조건 미확인).</p>
 
     <h3 class="part">판매처별 판단과 이유</h3>
     <div class="cards">
@@ -321,7 +374,8 @@
           <h4>디스커버리 공식몰</h4><span class="badge b-buy">지금 사라</span>
           <ul>
             <li>쿠폰가 92,650원으로 무신사보다 <b>16,350원 싸요</b>.</li>
-            <li>15% 쿠폰은 <b>1/6에 끝나요</b>. 기다릴 이유가 없어요.</li>
+            <li>15% 쿠폰은 <b>1/6에 끝나요</b>. 한 달 가격도 내려간 상태라 기다릴 이유가 없어요.</li>
+            <li>다나와엔 옥션 85,520원(배송비 포함)이 7,130원 더 싸게 나와요. 오픈마켓 판매자라 정품·반품 조건을 직접 확인할 자신이 있으면 그쪽도 방법이에요.</li>
             <li>사이즈 후기가 엇갈리는 신발이라 <b>무료반품</b>이 큰 장점이에요.</li>
             <li>「재입고 알림」 표시가 있어 원하는 사이즈가 있는지 먼저 확인하세요.</li>
           </ul>
@@ -395,7 +449,7 @@
   <footer>
     근거: 탐정수첩.md · 상품 페이지 직접 확인 (2026-12-24). 장바구니·로그인·결제는 하지 않았어요.<br>
     쿠팡·무신사 캡처는 자동 캡처 프로그램(Playwright)이 막혀서 제 브라우저 화면을 저장했어요. G마켓은 봇 확인 화면 때문에 열지 못했고, 네이버쇼핑은 접근이 막혀 있어 조사하지 않았어요.<br>
-    가격·쿠폰·재고·배송일은 자주 바뀌니 사기 전에 상품 페이지에서 다시 확인하세요.
+    한 달 가격 변화는 다나와 「최저가 추이」 기록(2026-12-24 확인)이에요. 가격·쿠폰·재고·배송일은 자주 바뀌니 사기 전에 상품 페이지에서 다시 확인하세요.
   </footer>
 
 </div>
