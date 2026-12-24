@@ -6,8 +6,9 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   :root{
-    --paper:#F6F1E7; --ink:#1B2A41; --sub:#5B6577; --line:#D9D0BE;
-    --red:#E8553D; --peach:#FFE3D6; --mint:#DDEFE3; --green:#2F8F5B;
+    --paper:#F7EFE0; --ink:#3D2B1F; --sub:#7A6553; --line:#E2D3BC;
+    --red:#C8643B; --peach:#F6D3BB; --mint:#E6EAD5; --green:#5E7F45;
+    --card:#FFF9EF; --before:#EFE3CF; --dark:#4A3426; --accent2:#F3B48F;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{background:#888;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -34,10 +35,10 @@
 
   .compare{display:grid;grid-template-columns:1fr 84px 1fr;align-items:stretch;margin-top:40px}
   .compare .box{border-radius:28px;padding:28px 32px 32px;font-size:32px;line-height:1.45;font-weight:600}
-  .compare .before{background:#ECE5D6;color:var(--sub)}
-  .compare .after{background:var(--ink);color:#fff}
+  .compare .before{background:var(--before);color:var(--sub)}
+  .compare .after{background:var(--dark);color:#FFF6EA}
   .compare .label{display:block;font-size:24px;font-weight:800;letter-spacing:1px;margin-bottom:14px;opacity:.75}
-  .compare .after .label{color:#FFB59F;opacity:1}
+  .compare .after .label{color:var(--accent2);opacity:1}
   .compare .arrow{display:flex;align-items:center;justify-content:center;font-size:52px;color:var(--red);font-weight:900}
 
   .facts{margin-top:34px;display:flex;flex-direction:column;gap:18px}
@@ -46,28 +47,17 @@
            border:2.5px solid var(--red);border-radius:999px;padding:4px 18px;text-align:center}
   .fact b{font-weight:800}
 
-  /* 1장: 표지 */
-  .cover{background:var(--ink);color:#fff}
-  .cover .top{color:#9AA6BA}
-  .cover .year{font-size:34px;font-weight:700;color:#FFB59F;margin-top:84px}
-  .cover h1{font-size:118px;font-weight:900;line-height:1.1;letter-spacing:-5px;margin-top:22px}
+  /* 1장: 표지 — AI 배경 그림 위에 HTML 글자 */
+  .cover{background:var(--paper) url("images/cover-bg.png") center 63%/cover no-repeat}
+  .cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:230px;
+           background:linear-gradient(to top,rgba(247,239,224,.96) 35%,rgba(247,239,224,0))}
+  .cover>*{position:relative;z-index:1}
+  .cover .foot{position:absolute;z-index:2}
+  .cover .year{font-size:32px;font-weight:700;color:var(--red);margin-top:56px}
+  .cover h1{font-size:104px;font-weight:900;line-height:1.1;letter-spacing:-4.5px;margin-top:18px}
   .cover h1 span{color:var(--red)}
-  .receipt{position:absolute;right:92px;bottom:200px;width:480px;background:var(--paper);color:var(--ink);
-           padding:44px 44px 70px;transform:rotate(-4deg);box-shadow:0 30px 60px rgba(0,0,0,.35);
-           font-size:30px;font-weight:600}
-  .receipt::after{content:"";position:absolute;left:0;right:0;bottom:-22px;height:24px;
-           background:linear-gradient(-45deg,transparent 16px,var(--paper) 0) 0 0/32px 24px repeat-x,
-                      linear-gradient(45deg,transparent 16px,var(--paper) 0) 0 0/32px 24px repeat-x}
-  .receipt .rt{font-size:24px;font-weight:800;letter-spacing:4px;text-align:center;color:var(--sub);
-               border-bottom:3px dashed var(--line);padding-bottom:20px;margin-bottom:18px}
-  .receipt .row{display:flex;justify-content:space-between;padding:14px 0;border-bottom:2px dotted var(--line)}
-  .receipt .row s{color:#A99F8B}
-  .receipt .row .ok{color:var(--green);font-weight:900}
-  .receipt .total{display:flex;justify-content:space-between;font-size:38px;font-weight:900;margin-top:22px}
-  .receipt .total span:last-child{color:var(--red)}
-  .cover .hint{position:absolute;left:88px;bottom:150px;font-size:32px;line-height:1.6;color:#C9D1DE;font-weight:500}
-  .cover .hint b{color:#fff}
-  .cover .foot{border-color:#33435E;color:#7F8BA0}
+  .cover .hint{font-size:34px;line-height:1.5;color:var(--sub);font-weight:500;margin-top:30px}
+  .cover .hint b{color:var(--ink);font-weight:800;background:linear-gradient(transparent 60%,var(--peach) 60%)}
 
   /* 3장 보너스 팁 */
   .bonus{margin-top:30px;background:var(--mint);border-radius:28px;padding:30px 36px;font-size:31px;line-height:1.5;font-weight:500}
@@ -75,24 +65,24 @@
 
   /* 4장 기부 계산 */
   .tiers{margin-top:36px;display:flex;flex-direction:column;gap:14px}
-  .tier{display:grid;grid-template-columns:300px 1fr 170px;align-items:center;background:#fff;border-radius:22px;
+  .tier{display:grid;grid-template-columns:300px 1fr 170px;align-items:center;background:var(--card);border-radius:22px;
         padding:22px 32px;font-size:31px;font-weight:600}
   .tier .rate{font-size:44px;font-weight:900;text-align:right}
-  .tier .old{font-size:26px;color:#A99F8B;font-weight:600}
-  .tier.hot{background:var(--red);color:#fff}
-  .tier.hot .old{color:#FFD3C6}
+  .tier .old{font-size:26px;color:#A8957F;font-weight:600}
+  .tier.hot{background:var(--red);color:#FFF6EA}
+  .tier.hot .old{color:#F8D2BC}
   .deadline{position:absolute;right:88px;top:200px;width:230px;height:230px;border-radius:50%;
-            background:var(--ink);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+            background:var(--dark);color:#FFF6EA;display:flex;flex-direction:column;align-items:center;justify-content:center;
             transform:rotate(8deg);text-align:center}
-  .deadline small{font-size:26px;font-weight:700;color:#FFB59F}
+  .deadline small{font-size:26px;font-weight:700;color:var(--accent2)}
   .deadline strong{font-size:64px;font-weight:900;letter-spacing:-2px;line-height:1.05}
   .deadline span{font-size:26px;font-weight:700}
 
   /* 5장 정리 */
   .sum h2{font-size:76px}
   .list{margin-top:46px;display:flex;flex-direction:column;gap:16px}
-  .item{display:flex;gap:26px;align-items:center;background:#fff;border-radius:24px;padding:26px 32px}
-  .item .n{flex:none;width:68px;height:68px;border-radius:50%;background:var(--red);color:#fff;font-size:34px;
+  .item{display:flex;gap:26px;align-items:center;background:var(--card);border-radius:24px;padding:26px 32px}
+  .item .n{flex:none;width:68px;height:68px;border-radius:50%;background:var(--red);color:#FFF6EA;font-size:34px;
            font-weight:900;display:flex;align-items:center;justify-content:center}
   .item p{font-size:33px;font-weight:800;line-height:1.35}
   .item p small{display:block;font-size:25px;font-weight:500;color:var(--sub);margin-top:4px}
@@ -111,14 +101,7 @@
   <div class="top"><span class="tag"><i></i>연말정산 체크</span><span>1 / 5</span></div>
   <p class="year">2026년 귀속 · 2027년 1월 연말정산</p>
   <h1>연말정산에서<br><span>놓치기 쉬운</span><br>것 3가지</h1>
-  <p class="hint">나도 몰라서<br><b>못 받을 뻔한 돈</b>,<br>같이 챙겨요 →</p>
-  <div class="receipt">
-    <div class="rt">공제 확인서</div>
-    <div class="row"><span>① 주말부부 월세</span><span class="ok">✓</span></div>
-    <div class="row"><span>② 알바생 자녀 등록금</span><span class="ok">✓</span></div>
-    <div class="row"><span>③ 고향사랑기부금</span><span class="ok">✓</span></div>
-    <div class="total"><span>환급</span><span>UP ↑</span></div>
-  </div>
+  <p class="hint">나도 몰라서 <b>못 받을 뻔한 돈</b>,<br>같이 챙겨요 →</p>
   <div class="foot"><span>출처 · 국세청 보도참고자료 (2026.12.16)</span><span>저장해두고 1월에 꺼내 보기</span></div>
 </section>
 

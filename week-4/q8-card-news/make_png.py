@@ -1,4 +1,4 @@
-"""cards.html 의 카드 5장을 1080x1350 PNG로 저장한다."""
+"""cards.html 의 카드 5장을 1080x1350 PNG로 cards/01.png ~ 05.png 에 저장한다."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -10,7 +10,8 @@ with sync_playwright() as p:
     page.wait_for_load_state("networkidle")
     page.evaluate("document.fonts.ready")
     for i in range(1, 6):
-        out = HERE / f"카드{i}.png"
+        out = HERE / "cards" / f"{i:02d}.png"
+        out.parent.mkdir(exist_ok=True)
         page.locator(f"#card{i}").screenshot(path=str(out))
-        print("saved", out.name)
+        print("saved", f"cards/{out.name}")
     browser.close()
