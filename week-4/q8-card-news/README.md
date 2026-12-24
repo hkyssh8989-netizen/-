@@ -14,7 +14,7 @@
 ## 🛠 만든 방법
 
 1. 카드 5장을 HTML([cards.html](cards.html))로 만들고, 글자는 모두 HTML 글자로 얹었어요.
-2. 1장 배경 그림 1장만 AI(gpt-image-2)로 만들었어요. 그림 속에는 글자를 넣지 않았고, 키는 수업 폴더 맨 위 `.env`에 있는 것을 썼어요. → [make_bg.py](make_bg.py), [cover-bg.png](cover-bg.png)
+2. 1장 배경 그림 1장만 AI(gpt-image-2)로 만들었어요. 그림 속에는 글자를 넣지 않았고, 키는 수업 폴더 맨 위 `.env`에 있는 것을 썼어요. → [make_bg.py](make_bg.py), [images/cover-bg.png](images/cover-bg.png)
 3. Playwright로 카드를 한 장씩 캡처해 `cards/01.png` ~ `05.png`로 저장했어요. → [make_png.py](make_png.py)
 
 ## 🗂 제출물
@@ -72,7 +72,7 @@
 | [cards/](cards/) | 인스타그램에 올릴 이미지 `01.png` ~ `05.png` |
 | [캡처/](캡처/) | 대본 고치기 반영 전·후 표지 |
 | [대화캡처/](대화캡처/) | 에이전트와 나눈 대화 스크린샷 |
-| [cover-bg.png](cover-bg.png) | AI로 만든 1장 배경 그림 (글자 없음, `cards.html`이 1장 배경으로 씀) |
+| [images/](images/) | AI로 만든 1장 배경 그림 `cover-bg.png` (글자 없음) |
 | [cards.html](cards.html) | 카드뉴스 디자인 원본 (5장이 한 페이지에) |
 | [make_bg.py](make_bg.py) | 1장 배경 그림을 AI로 만드는 스크립트 (키는 `.env`에서 읽고, GitHub에는 안 올림) |
 | [make_png.py](make_png.py) | `cards.html`을 Playwright로 열어 `cards/01.png` ~ `05.png`로 저장하는 스크립트 |
