@@ -2,9 +2,16 @@
 
 경기 남부 21개 시·군의 날씨를 보고, 내 옷장에서 오늘 입을 옷을 골라 주는 앱이에요.
 
-## 🔗 배포 주소
+## 📌 제출물 바로가기
 
-**<https://q6-weather-share-eight.vercel.app>**
+| 제출물 | 바로가기 |
+|---|---|
+| 🔗 배포 주소 | **<https://q6-weather-share-eight.vercel.app>** |
+| 👕 내 옷장 | [내옷장.md](내옷장.md) |
+| 🐱 날씨 캐릭터 3장 | [맑음](images/sunny.webp) · [비](images/rain.webp) · [눈](images/snow.webp) |
+| 📱 휴대폰으로 연 화면 | [휴대폰으로_연_화면.jpg](캡처/휴대폰으로_연_화면.jpg) |
+| 💬 에이전트와의 대화 | [파스텔 배경](대화캡처/대화캡처-1_배경을_파스텔_톤으로_바꿔_달라고_하기.png) · [Vercel 배포](대화캡처/대화캡처-2_Vercel에_배포하고_키는_환경변수에_넣기.png) · [키 검사 결과](대화캡처/대화캡처-3_배포된_주소에서_API_키_검사하기.png) |
+| 💻 앱 코드 | [index.html](index.html) · [server.js](server.js) |
 
 ## ✨ 기능
 
