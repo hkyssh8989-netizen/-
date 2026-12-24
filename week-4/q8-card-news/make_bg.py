@@ -1,4 +1,4 @@
-"""1장(표지) 배경 그림 1장을 AI로 만든다 → images/cover-bg.png
+"""1장(표지) 배경 그림 1장을 AI로 만든다 → cover-bg.png
 키는 수업 폴더 맨 위 .env 의 openai 값을 쓴다 (gpt-image-2). 화면에 키를 찍지 않는다.
 그림 속에는 글자를 넣지 않고, 글자는 모두 cards.html 에서 HTML 글자로 얹는다.
 """
@@ -30,7 +30,6 @@ req = urllib.request.Request(
 )
 with urllib.request.urlopen(req, timeout=300) as r:
     res = json.load(r)
-out = HERE / "images" / "cover-bg.png"
-out.parent.mkdir(exist_ok=True)
+out = HERE / "cover-bg.png"
 out.write_bytes(base64.b64decode(res["data"][0]["b64_json"]))
 print("saved", out.relative_to(HERE))
