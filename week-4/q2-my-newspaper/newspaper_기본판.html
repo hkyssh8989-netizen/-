@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>나만의 일보 — 2026년 12월 24일</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@400;700;800&family=Noto+Serif+KR:wght@400;600;900&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f3ecdc;
+    --ink: #1c1a17;
+    --ink-soft: #4a463e;
+    --rule: #2b2823;
+    --red: #a3201c;
+    --serif: "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
+    --myeongjo: "Nanum Myeongjo", "Noto Serif KR", "Batang", serif;
+    --sans: "Noto Sans KR", "Malgun Gothic", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #d9d3c4;
+    color: var(--ink);
+    font-family: var(--myeongjo);
+    padding: 32px 16px 48px;
+  }
+  a { color: inherit; text-decoration: none; }
+  .sheet {
+    max-width: 1120px;
+    margin: 0 auto;
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,.35), transparent 55%),
+      radial-gradient(ellipse at 85% 90%, rgba(120,95,50,.10), transparent 60%),
+      var(--paper);
+    padding: 26px 40px 30px;
+    box-shadow: 0 2px 0 #c9c1ae, 0 18px 40px rgba(40,30,10,.28);
+    position: relative;
+  }
+  .sheet::before { /* 종이 결 */
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ───── 제호 ───── */
+  .topline {
+    display: flex; justify-content: space-between; align-items: flex-end;
+    font-family: var(--sans); font-size: 12px; color: var(--ink-soft);
+    padding-bottom: 6px;
+  }
+  .masthead {
+    display: grid; grid-template-columns: 200px 1fr 200px; align-items: center; gap: 16px;
+    border-top: 4px solid var(--rule); border-bottom: 1px solid var(--rule);
+    padding: 10px 0 12px;
+  }
+  .ear {
+    border: 1px solid var(--rule); padding: 8px 10px; font-size: 12.5px; line-height: 1.5;
+    font-family: var(--sans);
+  }
+  .ear b { font-family: var(--serif); font-size: 13px; }
+  .ear .big { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1.1; }
+  .title {
+    text-align: center; font-family: var(--serif); font-weight: 900;
+    font-size: clamp(48px, 7vw, 88px); letter-spacing: .02em; line-height: 1; margin: 0; white-space: nowrap;
+  }
+  .title small { display: block; font-size: 13px; letter-spacing: .5em; font-weight: 600; margin-top: 10px; }
+  .dateline {
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    border-bottom: 3px double var(--rule);
+    font-family: var(--sans); font-size: 12.5px; padding: 6px 2px;
+  }
+  .dateline span:nth-child(2) { font-weight: 700; }
+
+  /* ───── 1면 본문 ───── */
+  .front { display: grid; grid-template-columns: 1fr 300px; gap: 0; margin-top: 16px; }
+  .main { padding-right: 24px; border-right: 1px solid var(--rule); }
+  .side { padding-left: 22px; }
+
+  .kicker {
+    display: inline-block; background: var(--red); color: #fff; font-family: var(--sans);
+    font-weight: 700; font-size: 12px; padding: 3px 8px; letter-spacing: .1em;
+  }
+  h1.headline {
+    font-family: var(--serif); font-weight: 900; font-size: clamp(42px, 5.4vw, 60px);
+    line-height: 1.12; margin: 10px 0 10px; letter-spacing: -.02em; word-break: keep-all;
+  }
+  h1.headline a:hover { color: var(--red); }
+  h1.headline .nb { white-space: nowrap; }
+  @media (max-width: 600px) { h1.headline .nb:last-child { white-space: normal; } }
+  .deck {
+    font-family: var(--serif); font-weight: 600; font-size: 17px; line-height: 1.55; color: var(--ink-soft);
+    border-left: 4px solid var(--ink); padding-left: 12px; margin: 0 0 14px; word-break: keep-all;
+  }
+  .byline { font-family: var(--sans); font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+
+  .lead-wrap { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 22px; }
+  .cols {
+    grid-column: span 3; column-count: 3; column-gap: 22px; column-rule: 1px solid #b8ae98;
+    font-size: 15.5px; line-height: 1.75; text-align: left; word-break: keep-all;
+  }
+  .cols p { margin: 0 0 10px; text-indent: 1em; }
+  .cols p:first-child::first-letter {
+    float: left; font-family: var(--serif); font-weight: 900; font-size: 54px; line-height: .9;
+    padding: 4px 6px 0 0;
+  }
+  .quote {
+    break-inside: avoid; font-family: var(--serif); font-weight: 900; font-size: 20px; line-height: 1.4;
+    border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); padding: 10px 2px; margin: 12px 0;
+    text-indent: 0 !important; text-align: left;
+  }
+  .more {
+    display: inline-block; font-family: var(--sans); font-size: 13px; font-weight: 700;
+    border-bottom: 2px solid var(--red); color: var(--red); margin-top: 4px;
+  }
+  .more:hover { background: var(--red); color: #fff; }
+
+  /* 만평 */
+  .cartoon { margin: 20px 0 0; border: 2px solid var(--ink); padding: 10px 10px 8px; background: #faf6ec; }
+  .cartoon-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1px solid var(--ink); margin-bottom: 8px; padding-bottom: 4px;
+  }
+  .cartoon-head b { font-family: var(--serif); font-weight: 900; font-size: 20px; letter-spacing: .2em; }
+  .cartoon-head span { font-family: var(--sans); font-size: 11.5px; color: var(--ink-soft); }
+  .cartoon img { width: 100%; display: block; filter: sepia(.18) contrast(1.04); border: 1px solid #8f8774; }
+  .cartoon figcaption {
+    text-align: center; font-family: var(--serif); font-weight: 900; font-size: 20px; margin-top: 8px;
+  }
+
+  /* 아래 두 기사 */
+  .below { display: grid; grid-template-columns: 1fr 1fr 240px; gap: 0; margin-top: 20px; border-top: 3px double var(--rule); padding-top: 14px; }
+  .below article { padding: 0 20px; }
+  .below article:first-child { padding-left: 0; }
+  .below article:not(:last-child) { border-right: 1px solid var(--rule); }
+  .below article:last-child { padding-right: 0; }
+  .below h2 {
+    font-family: var(--serif); font-weight: 900; font-size: 23px; line-height: 1.3; margin: 6px 0 8px;
+    word-break: keep-all; letter-spacing: -.01em;
+  }
+  .below h2 a:hover { color: var(--red); }
+  .tag { font-family: var(--sans); font-size: 11.5px; font-weight: 700; color: var(--red); letter-spacing: .1em; }
+  .below p { font-size: 14.5px; line-height: 1.72; margin: 0 0 8px; text-align: left; word-break: keep-all; }
+
+  /* 옆단 — 날씨·시세 */
+  .box-title {
+    font-family: var(--serif); font-weight: 900; font-size: 18px; letter-spacing: .15em;
+    border-top: 3px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 6px 0 4px; margin: 0 0 8px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .box-title small { font-family: var(--sans); font-weight: 400; font-size: 11px; letter-spacing: 0; color: var(--ink-soft); }
+  .wx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .wx-day { border: 1px solid var(--ink); padding: 8px; text-align: center; background: rgba(255,255,255,.25); }
+  .wx-day .d { font-family: var(--sans); font-size: 12px; font-weight: 700; }
+  .wx-day .icon { font-size: 30px; line-height: 1.2; }
+  .wx-day .sky { font-family: var(--serif); font-weight: 700; font-size: 13.5px; }
+  .wx-day .t { font-family: var(--serif); font-weight: 900; font-size: 20px; margin-top: 2px; }
+  .wx-day .t .lo { color: #1f4e8c; } .wx-day .t .hi { color: var(--red); }
+  .wx-day .r { font-family: var(--sans); font-size: 11px; color: var(--ink-soft); }
+  table.wx { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 12px; }
+  table.wx th { font-weight: 700; border-bottom: 1px solid var(--ink); padding: 3px 2px; text-align: center; }
+  table.wx td { padding: 3px 2px; text-align: center; border-bottom: 1px dotted #a69d88; }
+  table.wx td:first-child { text-align: left; font-weight: 700; }
+  table.wx a:hover { color: var(--red); text-decoration: underline; }
+  .note { font-family: var(--sans); font-size: 11px; color: var(--ink-soft); line-height: 1.5; margin: 6px 0 0; }
+  .alert { border: 1px dashed var(--red); color: var(--red); font-family: var(--sans); font-size: 12px; padding: 6px 8px; margin-top: 8px; }
+
+  .market { margin-top: 20px; }
+  .tick {
+    display: block; border-bottom: 1px solid #b3a98f; padding: 8px 2px 7px; transition: background .15s;
+  }
+  .tick:hover { background: rgba(163,32,28,.08); }
+  .tick .row { display: flex; justify-content: space-between; align-items: baseline; }
+  .tick .n { font-family: var(--serif); font-weight: 900; font-size: 15px; }
+  .tick .n small { font-family: var(--sans); font-weight: 400; font-size: 10.5px; color: var(--ink-soft); margin-left: 3px; }
+  .tick .p { font-family: var(--serif); font-weight: 900; font-size: 19px; }
+  .tick .c { font-family: var(--sans); font-size: 11.5px; color: var(--ink-soft); }
+  .up { color: var(--red); } .down { color: #1f4e8c; }
+  .tick .go { font-family: var(--sans); font-size: 10.5px; color: var(--red); }
+
+  .index { margin-top: 6px; border: 1px solid var(--ink); padding: 8px 10px; font-family: var(--sans); font-size: 12px; line-height: 1.8; }
+  .index b { font-family: var(--serif); }
+
+  /* 맨 아래 운세 */
+  .fortune {
+    margin-top: 22px; border-top: 3px double var(--rule); border-bottom: 4px solid var(--rule);
+    padding: 12px 4px; display: flex; gap: 16px; align-items: center;
+  }
+  .fortune .lab {
+    flex: none; font-family: var(--serif); font-weight: 900; font-size: 16px; color: #fff; background: var(--ink);
+    padding: 6px 10px; letter-spacing: .1em;
+  }
+  .fortune p { margin: 0; font-family: var(--serif); font-weight: 600; font-size: 17px; line-height: 1.5; }
+  .colophon { display: flex; justify-content: space-between; font-family: var(--sans); font-size: 11px; color: var(--ink-soft); margin-top: 8px; }
+
+  @media (max-width: 900px) {
+    .sheet { padding: 18px 18px 24px; }
+    .masthead { grid-template-columns: 1fr; text-align: center; }
+    .ear { display: none; }
+    .front { grid-template-columns: 1fr; }
+    .main { padding-right: 0; border-right: 0; }
+    .side { padding-left: 0; margin-top: 20px; }
+    .cols { column-count: 1; }
+    .below { grid-template-columns: 1fr; }
+    .below article { padding: 0 !important; border-right: 0 !important; margin-bottom: 16px; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { box-shadow: none; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="topline">
+    <span>제1호 · 오늘 하루만 발행</span>
+    <span>www.나만의일보.kr (가상) · 구독료 0원</span>
+  </div>
+
+  <header class="masthead">
+    <div class="ear">
+      <b>오늘의 경기도</b><br>
+      <span class="big">☁ 7°</span> / 최저 -4°<br>
+      구름 많고 비·눈 20~30%
+    </div>
+    <h1 class="title">나만의 일보<small>MY OWN DAILY</small></h1>
+    <div class="ear" style="text-align:right">
+      <b>성탄절 하루 전</b><br>
+      <span class="big">D-1</span><br>
+      내일 오후엔 맑게 갬 ☀
+    </div>
+  </header>
+
+  <div class="dateline">
+    <span>2026년 12월 24일 목요일</span>
+    <span>크리스마스 이브 특별판</span>
+    <span>취재: 네이버 · 08:57~08:59 조회</span>
+  </div>
+
+  <div class="front">
+    <!-- ========== 머리기사 ========== -->
+    <section class="main">
+      <span class="kicker">머리기사 · 동물</span>
+      <h1 class="headline">
+        <a href="https://n.news.naver.com/mnews/article/056/0012319467?sid=104" target="_blank" rel="noopener"><span class="nb">입양 보내려다</span> <span class="nb">&lsquo;비서&rsquo;로 채용…</span><br><span class="nb">애교 한 방에</span> <span class="nb">시장실 접수한 고양이</span></a>
+      </h1>
+      <p class="deck">日 소자시 시장, 주차장 상자에 버려진 생후 4개월 샴 고양이 직접 키우기로. 사무실 &lsquo;힐링 담당 특별 비서관&rsquo; 임명…&ldquo;유기 동물 줄이기의 상징 될 것&rdquo;</p>
+      <div class="byline">나만의 일보 취재팀 &nbsp;|&nbsp; 출처: KBS 〈잇슈 SNS〉 2026.12.24. 오전 7:34</div>
+
+      <div class="lead-wrap">
+        <div class="cols">
+          <p>새 가족을 찾아 주려던 영상이 뜻밖의 &lsquo;면접 영상&rsquo;이 됐다. 일본 오카야마현 소자시 시장이 주차장에 상자째 버려진 채 발견된 생후 4개월 샴 고양이의 입양 공고 영상을 찍던 중, 고양이가 카메라 앞에서 시장에게 얼굴을 비비며 온몸으로 애교를 부린 것이다.</p>
+          <p>이 시장은 2018년 서일본 호우 때 반려동물과 함께 들어갈 수 있는 대피소를 연 일을 계기로, 자신의 소셜미디어에서 꾸준히 유기 동물 보호와 입양 홍보를 해 온 것으로 알려졌다. 이번 영상도 그런 입양 홍보의 하나였다.</p>
+          <p class="quote">&ldquo;고양이가 이미<br>당신을 주인으로 골랐다&rdquo;<br><span style="font-size:13px;font-weight:600">— 영상을 본 누리꾼들의 반응</span></p>
+          <p>낯을 가리기는커녕 &lsquo;특급 애교&rsquo;를 펼친 새끼 고양이의 모습은 큰 화제가 됐다. 결국 시장은 직접 이 고양이를 키우기로 했다고 밝혔다.</p>
+          <p>고양이의 새 직함은 시장 사무실의 &lsquo;힐링 담당 특별 비서관&rsquo;. 시장은 이 고양이가 유기 동물을 줄이려는 노력의 상징이 될 것이라고 말했다. 입양 공고의 주인공이 공고를 낸 사람을 &lsquo;간택&rsquo;하면서, 입양 홍보는 가장 확실한 방법으로 성공한 셈이다.</p>
+          <p><a class="more" href="https://n.news.naver.com/mnews/article/056/0012319467?sid=104" target="_blank" rel="noopener">네이버에서 기사 원문 보기 →</a></p>
+        </div>
+      </div>
+
+      <figure class="cartoon">
+        <div class="cartoon-head"><b>오늘의 만평</b><span>그림: 나만의 일보 AI 화백 (만평.png)</span></div>
+        <img src="만평.png" alt="넥타이를 맨 샴 고양이가 시장실 의자에 앉아 서류마다 발바닥 도장을 찍고, 옆에서 사람 손이 '입양해 주세요' 포스터를 내밀지만 고양이는 본 척도 하지 않는 만화">
+        <figcaption>&ldquo;입양 공고요? 그건 결재 안 했다옹.&rdquo;</figcaption>
+      </figure>
+
+    </section>
+
+    <!-- ========== 옆단 ========== -->
+    <aside class="side">
+      <h3 class="box-title">날씨 <small>경기도 전체 · 08:57 조회</small></h3>
+      <div class="wx-two">
+        <div class="wx-day">
+          <div class="d">오늘 12/24 (목)</div>
+          <div class="icon">☁</div>
+          <div class="sky">종일 구름 많음</div>
+          <div class="t"><span class="lo">-4°</span> / <span class="hi">7°</span></div>
+          <div class="r">비·눈 20~30%</div>
+        </div>
+        <div class="wx-day">
+          <div class="d">내일 12/25 (금)</div>
+          <div class="icon">☁→☀</div>
+          <div class="sky">흐림 → 오후 맑음</div>
+          <div class="t"><span class="lo">-3°</span> / <span class="hi">4°</span></div>
+          <div class="r">오전 20~30%, 오후 0%</div>
+        </div>
+      </div>
+      <table class="wx">
+        <thead><tr><th>도시</th><th>지금</th><th>오늘</th><th>내일</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%88%98%EC%9B%90%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">수원</a></td><td>0.7°</td><td>1/7°</td><td>0/3°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EA%B3%A0%EC%96%91%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">고양</a></td><td>-0.3°</td><td>-1/5°</td><td>-2/2°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%9A%A9%EC%9D%B8%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">용인</a></td><td>-0.6°</td><td>0/7°</td><td>-1/3°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%84%B1%EB%82%A8%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">성남</a></td><td>1.0°</td><td>1/6°</td><td>0/3°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%99%94%EC%84%B1%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">화성</a></td><td>1.0°</td><td>0/6°</td><td>-1/3°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%89%ED%83%9D%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">평택</a></td><td>-0.8°</td><td>1/7°</td><td>0/4°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%9D%98%EC%A0%95%EB%B6%80%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">의정부</a></td><td>-0.3°</td><td>-1/5°</td><td>-2/2°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8C%8C%EC%A3%BC%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">파주</a></td><td>-1.9°</td><td>-4/4°</td><td>-3/1°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%AC%EC%B2%9C%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">포천</a></td><td>-2.0°</td><td>-2/5°</td><td>-3/2°</td></tr>
+          <tr><td><a href="https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%96%91%ED%8F%89%20%EB%82%A0%EC%94%A8" target="_blank" rel="noopener">양평</a></td><td>-1.0°</td><td>0/7°</td><td>-1/3°</td></tr>
+        </tbody>
+      </table>
+      <p class="note">최저/최고 기온. 도시 이름을 누르면 네이버 날씨로 가요. 자료: 기상청·웨더아이 (네이버 날씨)</p>
+      <div class="alert">❄ 모레(26일 토) 한파 주의 — 양평 기준 최저 -13°, 최고 -6°</div>
+
+      <div class="market">
+        <h3 class="box-title">시세 <small>2026.12.24. 08:58 조회</small></h3>
+        <a class="tick" href="https://finance.naver.com/item/main.naver?code=005930" target="_blank" rel="noopener">
+          <div class="row"><span class="n">삼성전자<small>005930</small></span><span class="p">180,800원</span></div>
+          <div class="row"><span class="c">장 시작 전 · 어제 종가 (0.00%)</span><span class="go">네이버 →</span></div>
+          <div class="c">NXT 프리마켓 184,700원 <span class="up">▲3,900 (+2.16%)</span></div>
+          <div class="c">조회 08:58:35 · KRX 08:57 기준</div>
+        </a>
+        <a class="tick" href="https://finance.naver.com/item/main.naver?code=000660" target="_blank" rel="noopener">
+          <div class="row"><span class="n">SK하이닉스<small>000660</small></span><span class="p">1,177,000원</span></div>
+          <div class="row"><span class="c">장 시작 전 · 어제 종가 (0.00%)</span><span class="go">네이버 →</span></div>
+          <div class="c">NXT 프리마켓 1,205,000원 <span class="up">▲28,000 (+2.38%)</span></div>
+          <div class="c">조회 08:58:39 · KRX 08:57 기준</div>
+        </a>
+        <a class="tick" href="https://m.stock.naver.com/crypto/UPBIT/BTC" target="_blank" rel="noopener">
+          <div class="row"><span class="n">비트코인<small>BTC · 업비트</small></span><span class="p">63,497,000원</span></div>
+          <div class="row"><span class="c up">▲325,000 (+0.51%)</span><span class="go">네이버 →</span></div>
+          <div class="c">글로벌 $46,972.03 <span class="down">(-2.24%)</span></div>
+          <div class="c">조회 08:58:43 · 네이버 08:58 기준</div>
+        </a>
+        <p class="note">종목을 누르면 네이버 증권으로 가요. 주식은 오전 9시 개장 전이라 현재가가 어제 종가예요.</p>
+      </div>
+
+    </aside>
+  </div>
+
+      <!-- ========== 아래 두 기사 ========== -->
+  <div class="below">
+    <article>
+      <span class="tag">해외 · 동물원</span>
+      <h2><a href="https://n.news.naver.com/mnews/article/057/0001984023?sid=104" target="_blank" rel="noopener">선물 상자 물어뜯는 아기 치타… 생애 첫 크리스마스는 &lsquo;고기 맛&rsquo;</a></h2>
+      <p>영국 최대 규모의 휩스네이드 동물원이 올해 태어난 아기 동물들에게 첫 크리스마스 선물을 안겼다. 지난 5월에 태어난 새끼 치타들은 고기 간식이 든 알록달록한 상자를 이리저리 끌고 다니며 포장지를 뜯었다.</p>
+      <p>지난여름 태어난 아기 코끼리 &lsquo;아누&rsquo;도 네 살 누나 &lsquo;낭 파야&rsquo;와 함께 거꾸로 매달린 트리에 코를 뻗고 몸을 비비며 첫 성탄을 즐겼다.</p>
+      <p class="byline">출처: MBN 〈굿모닝월드〉 2026.12.24. 오전 8:23 · <a class="more" href="https://n.news.naver.com/mnews/article/057/0001984023?sid=104" target="_blank" rel="noopener">네이버에서 보기 →</a></p>
+    </article>
+    <article>
+      <span class="tag">경기 파주 · 철새</span>
+      <h2><a href="https://n.news.naver.com/mnews/article/029/0003066139?sid=102" target="_blank" rel="noopener">갈색 기러기 떼 속 &lsquo;하얀 겨울손님&rsquo;… 북미 작은흰기러기 국내 첫 발견</a></h2>
+      <p>경기 파주 공릉천 하류 논에서 갈색 쇠기러기 무리 사이로 새하얀 작은흰기러기 1마리가 관찰됐다. 캐나다 북극에서 번식하고 미국·멕시코에서 겨울을 나는 새로, 국내에서는 첫 공식 기록이다.</p>
+      <p>국립생물자원관은 날씨 변화로 길을 잃고 온 &lsquo;미조(迷鳥)&rsquo;일 가능성이 크다고 봤다. 1999년부터 27년간 이어 온 전국 겨울철새 조사가 거둔 결실이다.</p>
+      <p class="byline">출처: 디지털타임스 2026.12.24. 오전 8:33 · <a class="more" href="https://n.news.naver.com/mnews/article/029/0003066139?sid=102" target="_blank" rel="noopener">네이버에서 보기 →</a></p>
+    </article>
+    <article class="idx">
+      <div class="index">
+    <b>오늘의 지면</b><br>
+    1면 · 시장실 접수한 고양이<br>
+    1면 · 오늘의 만평<br>
+    1면 · 아기 치타의 첫 크리스마스<br>
+    1면 · 파주에 온 하얀 겨울손님<br>
+    1면 · 경기도 날씨 · 시세<br>
+    <span style="color:var(--ink-soft)">(1면밖에 없어요)</span>
+  </div>
+    </article>
+  </div>
+
+  <footer>
+    <div class="fortune">
+      <span class="lab">오늘의 운세</span>
+      <p>고양이처럼 애교 한 번이면 일이 술술 풀리는 날. 단, 결재 도장은 발바닥 말고 손으로 찍을 것.</p>
+    </div>
+    <div class="colophon">
+      <span>나만의 일보 · 발행인 나 · 취재 Playwright로 네이버 조회 (취재노트.md)</span>
+      <span>※ 운세는 재미로 지은 것입니다</span>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>

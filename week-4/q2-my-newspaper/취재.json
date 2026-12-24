@@ -1,0 +1,361 @@
+{
+  "collected_at": "2026-12-24 08:57:44",
+  "weather": [
+    {
+      "city": "경기도",
+      "query": "경기도 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EB%82%A0%EC%94%A8",
+      "base": "양평군 개군면 기준",
+      "checked_at": "2026-12-24 08:57:52",
+      "now_temp": "-2.1",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "0",
+        "max": "7"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "흐림",
+        "pm": "맑음",
+        "rain_am": "30%",
+        "rain_pm": "0%",
+        "min": "-1",
+        "max": "3"
+      }
+    },
+    {
+      "city": "수원",
+      "query": "경기도 수원 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%88%98%EC%9B%90%20%EB%82%A0%EC%94%A8",
+      "base": "팔달구 인계동 기준",
+      "checked_at": "2026-12-24 08:57:56",
+      "now_temp": "0.7",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "1",
+        "max": "7"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "0",
+        "max": "3"
+      }
+    },
+    {
+      "city": "고양",
+      "query": "경기도 고양 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EA%B3%A0%EC%96%91%20%EB%82%A0%EC%94%A8",
+      "base": "덕양구 주교동 기준",
+      "checked_at": "2026-12-24 08:58:00",
+      "now_temp": "-0.3",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "-1",
+        "max": "5"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "-2",
+        "max": "2"
+      }
+    },
+    {
+      "city": "용인",
+      "query": "경기도 용인 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%9A%A9%EC%9D%B8%20%EB%82%A0%EC%94%A8",
+      "base": "처인구 삼가동 기준",
+      "checked_at": "2026-12-24 08:58:04",
+      "now_temp": "-0.6",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "0",
+        "max": "7"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "-1",
+        "max": "3"
+      }
+    },
+    {
+      "city": "성남",
+      "query": "경기도 성남 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%84%B1%EB%82%A8%20%EB%82%A0%EC%94%A8",
+      "base": "중원구 여수동 기준",
+      "checked_at": "2026-12-24 08:58:07",
+      "now_temp": "1.0",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "1",
+        "max": "6"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "0",
+        "max": "3"
+      }
+    },
+    {
+      "city": "화성",
+      "query": "경기도 화성 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%99%94%EC%84%B1%20%EB%82%A0%EC%94%A8",
+      "base": "만세구 남양읍 기준",
+      "checked_at": "2026-12-24 08:58:11",
+      "now_temp": "1.0",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "0",
+        "max": "6"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "-1",
+        "max": "3"
+      }
+    },
+    {
+      "city": "평택",
+      "query": "경기도 평택 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%89%ED%83%9D%20%EB%82%A0%EC%94%A8",
+      "base": "비전동 기준",
+      "checked_at": "2026-12-24 08:58:15",
+      "now_temp": "-0.8",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "1",
+        "max": "7"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "구름많음",
+        "pm": "맑음",
+        "rain_am": "20%",
+        "rain_pm": "0%",
+        "min": "0",
+        "max": "4"
+      }
+    },
+    {
+      "city": "의정부",
+      "query": "경기도 의정부 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%9D%98%EC%A0%95%EB%B6%80%20%EB%82%A0%EC%94%A8",
+      "base": "의정부동 기준",
+      "checked_at": "2026-12-24 08:58:19",
+      "now_temp": "-0.3",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "-1",
+        "max": "5"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "흐림",
+        "pm": "맑음",
+        "rain_am": "30%",
+        "rain_pm": "0%",
+        "min": "-2",
+        "max": "2"
+      }
+    },
+    {
+      "city": "파주",
+      "query": "경기도 파주 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8C%8C%EC%A3%BC%20%EB%82%A0%EC%94%A8",
+      "base": "아동동 기준",
+      "checked_at": "2026-12-24 08:58:23",
+      "now_temp": "-1.9",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "흐림",
+        "pm": "구름많음",
+        "rain_am": "30%",
+        "rain_pm": "20%",
+        "min": "-4",
+        "max": "4"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "흐림",
+        "pm": "맑음",
+        "rain_am": "30%",
+        "rain_pm": "0%",
+        "min": "-3",
+        "max": "1"
+      }
+    },
+    {
+      "city": "포천",
+      "query": "경기도 포천 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%AC%EC%B2%9C%20%EB%82%A0%EC%94%A8",
+      "base": "신읍동 기준",
+      "checked_at": "2026-12-24 08:58:26",
+      "now_temp": "-2.0",
+      "now_cond": "구름많음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "-2",
+        "max": "5"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "흐림",
+        "pm": "맑음",
+        "rain_am": "30%",
+        "rain_pm": "0%",
+        "min": "-3",
+        "max": "2"
+      }
+    },
+    {
+      "city": "양평",
+      "query": "경기도 양평 날씨",
+      "url": "https://search.naver.com/search.naver?query=%EA%B2%BD%EA%B8%B0%EB%8F%84%20%EC%96%91%ED%8F%89%20%EB%82%A0%EC%94%A8",
+      "base": "양평읍 기준",
+      "checked_at": "2026-12-24 08:58:30",
+      "now_temp": "-1.0",
+      "now_cond": "맑음",
+      "today": {
+        "date": "12.24.",
+        "am": "구름많음",
+        "pm": "구름많음",
+        "rain_am": "20%",
+        "rain_pm": "20%",
+        "min": "0",
+        "max": "7"
+      },
+      "tomorrow": {
+        "date": "12.25.",
+        "am": "흐림",
+        "pm": "맑음",
+        "rain_am": "30%",
+        "rain_pm": "0%",
+        "min": "-1",
+        "max": "3"
+      }
+    }
+  ],
+  "stocks": [
+    {
+      "name": "삼성전자",
+      "code": "005930",
+      "price": "180,800원",
+      "krx_stamp": "KRX 12.24. 08:57개장전",
+      "nxt": "NXT Pre Market184,700",
+      "nxt_change": "상승 3,900(2.16%) 장중 추가정보보기",
+      "checked_at": "2026-12-24 08:58:35",
+      "search_url": "https://search.naver.com/search.naver?query=%EC%82%BC%EC%84%B1%EC%A0%84%EC%9E%90%20%EC%A3%BC%EA%B0%80",
+      "url": "https://finance.naver.com/item/main.naver?code=005930"
+    },
+    {
+      "name": "SK하이닉스",
+      "code": "000660",
+      "price": "1,177,000원",
+      "krx_stamp": "KRX 12.24. 08:57개장전",
+      "nxt": "NXT Pre Market1,205,000",
+      "nxt_change": "상승 28,000(2.38%) 장중 추가정보보기",
+      "checked_at": "2026-12-24 08:58:39",
+      "search_url": "https://search.naver.com/search.naver?query=SK%ED%95%98%EC%9D%B4%EB%8B%89%EC%8A%A4%20%EC%A3%BC%EA%B0%80",
+      "url": "https://finance.naver.com/item/main.naver?code=000660"
+    }
+  ],
+  "crypto": {
+    "name": "비트코인",
+    "price": "63,497,000원",
+    "direction": "상승",
+    "change": "325,000 (+0.51%)",
+    "global": "글로벌 $46,972.03 (-2.24%)",
+    "stamp": "12.24. 08:58",
+    "exchange": "업비트",
+    "checked_at": "2026-12-24 08:58:43",
+    "search_url": "https://search.naver.com/search.naver?query=%EB%B9%84%ED%8A%B8%EC%BD%94%EC%9D%B8%20%EC%8B%9C%EC%84%B8",
+    "url": "https://m.stock.naver.com/crypto/UPBIT/BTC"
+  },
+  "news": [
+    {
+      "url": "https://n.news.naver.com/mnews/article/056/0012319467?sid=104",
+      "title": "[잇슈 SNS] 입양자 찾아주려던 시장 앞에서 특급 애교…특별 비서된 고양이",
+      "press": "KBS",
+      "time": "2026.12.24. 오전 7:34",
+      "lede": "[잇슈 SNS] 입양자 찾아주려던 시장 앞에서 특급 애교…특별 비서된 고양이\nKBS뉴스  \n재생\n165\n01:31\n눈을 뗄 수 없는 최고의 애교로 시장님의 특별 개인 비서가 된 고양이 영상이 일본에서 화제입니다.\n카"
+    },
+    {
+      "url": "https://n.news.naver.com/mnews/article/057/0001984023?sid=104",
+      "title": "[굿모닝월드] 크리스마스는 처음이라",
+      "press": "MBN",
+      "time": "2026.12.24. 오전 8:23",
+      "lede": "【 앵커 】\n처음 맞는 크리스마스는 누구나 설레고 특별하겠죠?\n영국의 한 동물원에서 아기 동물들이 태어나 처음으로 크리스마스 선물과 트리를 만났네요.\n반응이 어땠을까요? 화면으로 만나보시죠!\n<크리스마스는 처음이라>"
+    },
+    {
+      "url": "https://n.news.naver.com/mnews/article/029/0003066139?sid=102",
+      "title": "X 마스 앞 갈색 기러기 떼 사이 ‘하얀 겨울손님’…북미 철새 첫 발견",
+      "press": "디지털타임스",
+      "time": "2026.12.24. 오전 8:33",
+      "lede": "캐나다 북극서 번식하는 작은흰기러기 파주서 국내 첫 관찰\n공릉천 쇠기러기 무리서 확인…27년 생태조사 결실\n경기 파주 공릉천 하류 농경지에서 쇠기러기(왼쪽)와 함께 관찰된 작은흰기러기(오른쪽). 국립생물자원관 제공."
+    }
+  ]
+}
