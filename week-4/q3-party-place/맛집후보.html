@@ -1,102 +1,122 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>강남 연말 모임 맛집 비교표</title>
+<title>단짝과 데이트할 식당, 소개팅 프로필 5장</title>
 <style>
-:root{--bg:#f3f5f2;--card:#fff;--ink:#1d2a24;--sub:#5b6a62;--line:#d9dfda;--green:#1f5a41;--tint:#e6f0e9;--red:#a63a2b}
+:root{--bg:#2a1a1c;--paper:#fbf4ea;--ink:#2c1c1d;--sub:#76605a;--line:#e4d5c5;--wine:#8c2338;--gold:#f0bf73}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
-main{max-width:1240px;margin:0 auto;padding:40px 24px 48px}
-h1{font-size:34px;line-height:1.25;letter-spacing:-.02em;margin:0 0 6px}
-.cond{margin:0;color:var(--sub)}
-.pick{display:grid;grid-template-columns:auto 1fr;gap:8px 32px;align-items:center;background:var(--green);color:#fff;border-radius:12px;padding:24px 28px;margin:24px 0}
-.pick h2{margin:0;font-size:28px;line-height:1.25}
-.pick .lab{display:block;font-size:15px;font-weight:400;color:#cfe3d7}
-.pick p{margin:0;max-width:68ch}
-.pick p+p{margin-top:6px;color:#cfe3d7}
-.pick a{color:#fff}
-table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
-thead th{font-size:14px;color:var(--sub);text-align:left;padding:12px;border-bottom:2px solid var(--ink);white-space:nowrap}
-tbody th,td{padding:14px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;font-size:15px}
-tbody tr:last-child>*{border-bottom:0}
-tbody th{white-space:nowrap}
-.rank{display:inline-block;width:26px;font-size:20px;font-weight:700;color:var(--sub);vertical-align:top;line-height:1.3}
-.nm{display:inline-block;font-size:17px;font-weight:700}
-small{display:block;font-size:13px;font-weight:400;color:var(--sub)}
-.top>*{background:var(--tint)}.top .rank{color:var(--green)}
-ul{list-style:none;margin:0;padding:0}li b,.n{white-space:nowrap}
-.n b{font-variant-numeric:tabular-nums}
-td[data-l="아쉬운 점"]{color:var(--red)}
-td a{color:var(--green);font-weight:700;white-space:nowrap}
-a:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
-footer{margin-top:16px;font-size:14px;color:var(--sub)}footer p{margin:0 0 4px}
-@media(max-width:1000px){
-main{padding:28px 16px 36px}h1{font-size:27px}.pick{grid-template-columns:1fr;padding:20px}
-table,tbody,tr,tbody th,td{display:block}thead{display:none}table{background:none;border-radius:0}
-tr{background:var(--card);border-radius:12px;margin-bottom:14px;padding:8px 16px;overflow:hidden}
-tr.top{background:var(--tint)}
-tbody th{padding:10px 0}td{display:grid;grid-template-columns:84px 1fr;padding:8px 0;border-bottom:0;border-top:1px solid var(--line)}
-td::before{content:attr(data-l);grid-row:1/3;color:var(--sub);font-size:14px}td>*{grid-column:2}}
-@media print{@page{size:A4 landscape;margin:8mm}body{background:#fff;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:0}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1360px;margin:0 auto;padding:36px 24px 40px}
+.top{color:#fff3e2;display:grid;grid-template-columns:1fr minmax(0,520px);gap:16px 48px;align-items:end;margin-bottom:28px}
+h1{font-size:36px;line-height:1.25;letter-spacing:-.02em;margin:0}
+.top p{margin:0;color:#dcc6b6}.top .cond{margin-top:8px}
+.top strong{color:var(--gold)}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(12,auto);column-gap:12px}
+article{display:grid;grid-row:span 12;grid-template-rows:subgrid;row-gap:0;background:var(--paper);border-radius:14px;padding:18px 16px}
+article>*{padding:11px 0;border-top:1px solid var(--line)}
+article>header,article>.say{border-top:0}
+article.best{outline:4px solid var(--gold)}
+header{position:relative;text-align:center;padding-top:0!important}
+.no{position:absolute;left:0;top:0;font-weight:700;color:var(--wine);font-size:17px}
+.face{display:grid;place-items:center;width:84px;height:84px;margin:0 auto 10px;border-radius:50%;background:#f0dfcb;font-size:44px;line-height:1}
+h2{margin:0;font-size:20px;line-height:1.3}
+header p{margin:0;color:var(--sub);font-size:14px}
+.say{margin:0;padding-top:0;text-align:center;font-weight:700;color:var(--wine);line-height:1.45}
+.fit{text-align:center;color:var(--sub);font-size:14px}
+.fit b{display:block;font-size:38px;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.best .fit b{color:var(--wine)}
+dl,ul{margin:0;list-style:none}ul{padding:0}
+.m+.m{margin-top:8px}.m{display:grid;grid-template-columns:1fr auto;gap:0 8px}
+dt{font-size:14px;font-weight:700}dd{margin:0;display:contents}
+.m small{grid-column:1/-1}
+.dots{display:flex;gap:3px;align-items:center}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--wine)}.dots .on{background:var(--wine)}
+h3{margin:0 0 2px;font-size:13px;color:var(--sub);font-weight:400}
+article div p{margin:0}small{display:block;font-size:13px;color:var(--sub)}
+.bad p{color:var(--wine)}
+li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px}li b{white-space:nowrap}
+.go{text-align:center}
+.go a{display:block;background:var(--wine);color:#fff;text-decoration:none;font-weight:700;border-radius:8px;padding:10px;margin-bottom:6px}
+.go a:hover{background:#6f1a2b}a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.foot{color:#dcc6b6;margin-top:24px;font-size:14px}.foot p{margin:0 0 4px;max-width:100ch}
+@media(max-width:1100px){.top{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;gap:14px}article{grid-row:auto;grid-template-rows:none;align-content:start}}
+@media(max-width:640px){main{padding:26px 16px 32px}h1{font-size:28px}.cards{grid-template-columns:1fr}}
+@media print{@page{size:A3 landscape;margin:8mm}body{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{padding:12px}}
 </style></head><body><main>
-<h1>강남 연말 모임, 어디서 먹을까</h1>
-<p class="cond">2026년 12월 27일 일요일 저녁, 2명, 1인 4만 원 이하</p>
-<section class="pick"><h2><span class="lab">내가 뽑은 1등</span>호보식당</h2>
-<div><p>인스타그램 #강남맛집에 12월에도 올라온 곳이고, 카카오맵 별점도 4.5에 후기가 372개입니다. 직원이 고기를 구워 줘서 둘이 이야기하기 편하고, 27일에는 쉬는 시간 없이 21:40까지 엽니다.</p>
-<p>예약 전화 <a href="tel:02-508-3992">02-508-3992</a>. 자리가 없으면 2순위는 비스트로 논현입니다.</p></div></section>
-<table><thead><tr><th>가게</th><th>대표 메뉴와 가격</th><th>1인 예상</th><th>별점</th><th>한 줄 분위기</th><th>아쉬운 점</th><th>27일 저녁</th><th>지도</th></tr></thead>
-<tbody>
-<tr class="top">
-<th scope="row"><span class="rank">1</span><span class="nm">호보식당<small>숯불갈비</small><small>인스타 #강남맛집</small></span></th>
-<td data-l="대표 메뉴"><ul><li><span>마늘갈비 반판</span> <b>79,000원</b></li><li><span>생삼겹살</span> <b>21,000원</b></li></ul></td>
-<td data-l="1인 예상" class="n"><b>27,000원</b><small>삼겹살 2 + 볶음밥</small></td>
-<td data-l="별점" class="n"><b>4.5</b><small>후기 372개</small></td>
-<td data-l="분위기">직원이 구워 주는 넓은 고깃집</td>
-<td data-l="아쉬운 점">대표 메뉴 반판만 시켜도 1인 39,500원</td>
-<td data-l="27일 저녁" class="n"><b>13:00~21:40</b><small>역삼역 3번 출구 5분</small></td>
-<td data-l="지도"><a href="https://place.map.kakao.com/1955177050" target="_blank" rel="noopener" aria-label="호보식당 카카오맵에서 열기">카카오맵</a></td>
-</tr>
-<tr>
-<th scope="row"><span class="rank">2</span><span class="nm">비스트로 논현<small>이탈리안</small><small>카카오맵 검색</small></span></th>
-<td data-l="대표 메뉴"><ul><li><span>홍새우크림파스타</span> <b>17,000원</b></li><li><span>등심스테이크</span> <b>39,000원</b></li></ul></td>
-<td data-l="1인 예상" class="n"><b>36,500원</b><small>파스타 2 + 스테이크</small></td>
-<td data-l="별점" class="n"><b>4.7</b><small>후기 180개</small></td>
-<td data-l="분위기">골목 안 아담하고 아늑한 유럽풍 식당</td>
-<td data-l="아쉬운 점">매장이 좁은 편</td>
-<td data-l="27일 저녁" class="n"><b>17:00~21:50</b><small>논현역 3번 출구 7분</small></td>
-<td data-l="지도"><a href="https://place.map.kakao.com/1462857171" target="_blank" rel="noopener" aria-label="비스트로 논현 카카오맵에서 열기">카카오맵</a></td>
-</tr>
-<tr>
-<th scope="row"><span class="rank">3</span><span class="nm">트라가 역삼본점<small>스페인 요리</small><small>인스타 #강남맛집</small></span></th>
-<td data-l="대표 메뉴"><ul><li><span>트라가세트 2인</span> <b>69,000원</b></li><li><span>감바스피칸테</span> <b>17,000원</b></li></ul></td>
-<td data-l="1인 예상" class="n"><b>34,500원</b><small>2인 세트</small></td>
-<td data-l="별점" class="n"><b>4.0</b><small>후기 127개</small></td>
-<td data-l="분위기">스페인 느낌의 이국적인 공간</td>
-<td data-l="아쉬운 점">음식 나오는 간격이 길었다는 후기가 있음</td>
-<td data-l="27일 저녁" class="n"><b>17:30~22:00</b><small>역삼역 6번 출구 7분</small></td>
-<td data-l="지도"><a href="https://place.map.kakao.com/334332881" target="_blank" rel="noopener" aria-label="트라가 역삼본점 카카오맵에서 열기">카카오맵</a></td>
-</tr>
-<tr>
-<th scope="row"><span class="rank">4</span><span class="nm">까폼 본점<small>태국 음식</small><small>인스타 #강남맛집</small></span></th>
-<td data-l="대표 메뉴"><ul><li><span>랭쎕(M)</span> <b>25,000원</b></li><li><span>팟타이</span> <b>14,000원</b></li></ul></td>
-<td data-l="1인 예상" class="n"><b>26,500원</b><small>랭쎕 + 팟타이 + 카오카무</small></td>
-<td data-l="별점" class="n"><b>3.9</b><small>후기 530개</small></td>
-<td data-l="분위기">방콕 감성의 지하 식당</td>
-<td data-l="아쉬운 점">웨이팅이 길다는 후기가 여럿 있음</td>
-<td data-l="27일 저녁" class="n"><b>11:30~22:00</b><small>압구정로데오역 5번 출구 6분</small></td>
-<td data-l="지도"><a href="https://place.map.kakao.com/558503389" target="_blank" rel="noopener" aria-label="까폼 본점 카카오맵에서 열기">카카오맵</a></td>
-</tr>
-<tr>
-<th scope="row"><span class="rank">5</span><span class="nm">풍년집 역삼본점<small>소갈비살</small><small>인스타 #강남맛집</small></span></th>
-<td data-l="대표 메뉴"><ul><li><span>참숯불소갈비살 180g</span> <b>20,000원</b></li></ul></td>
-<td data-l="1인 예상" class="n"><b>30,000원</b><small>소갈비살 3인분</small></td>
-<td data-l="별점" class="n"><b>4.1</b><small>후기 35개</small></td>
-<td data-l="분위기">시끌벅적한 2층짜리 고깃집</td>
-<td data-l="아쉬운 점">고기 질이 아쉽다는 최근 후기가 있음</td>
-<td data-l="27일 저녁" class="n"><b>11:00~24:00</b><small>역삼역 3번 출구 13분</small></td>
-<td data-l="지도"><a href="https://place.map.kakao.com/1564730733" target="_blank" rel="noopener" aria-label="풍년집 역삼본점 카카오맵에서 열기">카카오맵</a></td>
-</tr>
-</tbody></table>
-<footer><p>2026년 12월 25일에 인스타그램 #강남맛집에서 찾고 카카오맵으로 확인했습니다. 비스트로 논현은 인스타에서 확인하지 못했고 카카오맵 검색으로 찾았습니다.</p>
-<p>1인 예상은 음료를 뺀 금액입니다. 순위는 인스타 글, 별점과 후기 수, 예산, 분위기를 함께 보고 정했습니다.</p>
-<p>27일에 빈자리가 있는지와 연말 가격은 확인하지 못했습니다. 예약할 때 물어보세요.</p></footer>
+<div class="top"><div><h1>단짝과 데이트할 식당,<br>소개팅 프로필 5장</h1><p class="cond">2026년 12월 27일 일요일 저녁 6시, 강남, 2명, 1인 4만 원 이하</p></div>
+<div><p><strong>내 선택은 1번 호보식당, 궁합 85%.</strong> 별점보다 “단짝이랑 수다 떨기 좋은가”를 먼저 봤습니다. 고기를 구워 주니 이야기가 안 끊기고, 지갑도 배도 편안합니다. 예약은 <a href="tel:02-508-3992" style="color:#fff3e2">02-508-3992</a></p></div></div>
+<section class="cards">
+<article class="best">
+<header><span class="no">1번</span><span class="face" aria-hidden="true">🥩</span><h2>호보식당</h2><p>숯불갈비</p></header>
+<p class="say">“제가 구울게요, 앉아 계세요.”</p>
+<div class="fit"><b>85%</b><span>우리와의 궁합</span></div>
+<dl class="sc"><div class="m"><dt>수다 점수</dt><dd><span class="dots" role="img" aria-label="5점 중 4점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><small>직원이 구워 주고 자리가 넓음</small></dd></div><div class="m"><dt>지갑 평화도</dt><dd><span class="dots" role="img" aria-label="5점 중 5점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><small>1인 27,000원</small></dd></div><div class="m"><dt>배고픔 안전도</dt><dd><span class="dots" role="img" aria-label="5점 중 4점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><small>쉬는 시간 없이 영업</small></dd></div></dl>
+<div><h3>매력 포인트</h3><p>손은 쉬고 입만 바쁩니다. 고기 굽느라 이야기가 끊길 일이 없어요.</p></div>
+<div class="bad"><h3>단점 고백</h3><p>대표 메뉴 반판만 시켜도 1인 39,500원</p></div>
+<div><h3>분위기</h3><p>직원이 구워 주는 넓은 고깃집</p></div>
+<div><h3>대표 메뉴</h3><ul><li><span>마늘갈비 반판</span><b>79,000원</b></li><li><span>생삼겹살</span><b>21,000원</b></li></ul></div>
+<div><h3>1인 예상</h3><p><b>27,000원</b><small>삼겹살 2 + 볶음밥</small></p></div>
+<div><h3>평판</h3><p><b>★ 4.5</b><small>카카오맵 후기 372개</small></p></div>
+<div><h3>27일 저녁</h3><p><b>13:00~21:40</b><small>역삼역 3번 출구 5분</small></p></div>
+<div class="go"><a href="https://place.map.kakao.com/1955177050" target="_blank" rel="noopener" aria-label="호보식당 카카오맵에서 보기">카카오맵에서 보기</a><small>찾은 곳: 인스타 #강남맛집</small></div>
+</article>
+<article>
+<header><span class="no">2번</span><span class="face" aria-hidden="true">🍝</span><h2>비스트로 논현</h2><p>이탈리안</p></header>
+<p class="say">“골목 안쪽에서 조용히 기다릴게요.”</p>
+<div class="fit"><b>70%</b><span>우리와의 궁합</span></div>
+<dl class="sc"><div class="m"><dt>수다 점수</dt><dd><span class="dots" role="img" aria-label="5점 중 5점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><small>아담하고 아늑함</small></dd></div><div class="m"><dt>지갑 평화도</dt><dd><span class="dots" role="img" aria-label="5점 중 2점"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><small>1인 36,500원</small></dd></div><div class="m"><dt>배고픔 안전도</dt><dd><span class="dots" role="img" aria-label="5점 중 2점"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><small>예약이 꽉 찬다는 후기</small></dd></div></dl>
+<div><h3>매력 포인트</h3><p>아늑해서 비밀 이야기까지 나옵니다. 별점은 다섯 곳 중 제일 높아요.</p></div>
+<div class="bad"><h3>단점 고백</h3><p>매장이 좁은 편</p></div>
+<div><h3>분위기</h3><p>골목 안 아담하고 아늑한 유럽풍 식당</p></div>
+<div><h3>대표 메뉴</h3><ul><li><span>홍새우크림파스타</span><b>17,000원</b></li><li><span>등심스테이크</span><b>39,000원</b></li></ul></div>
+<div><h3>1인 예상</h3><p><b>36,500원</b><small>파스타 2 + 스테이크</small></p></div>
+<div><h3>평판</h3><p><b>★ 4.7</b><small>카카오맵 후기 180개</small></p></div>
+<div><h3>27일 저녁</h3><p><b>17:00~21:50</b><small>논현역 3번 출구 7분</small></p></div>
+<div class="go"><a href="https://place.map.kakao.com/1462857171" target="_blank" rel="noopener" aria-label="비스트로 논현 카카오맵에서 보기">카카오맵에서 보기</a><small>찾은 곳: 카카오맵 검색</small></div>
+</article>
+<article>
+<header><span class="no">3번</span><span class="face" aria-hidden="true">🥘</span><h2>트라가 역삼본점</h2><p>스페인 요리</p></header>
+<p class="say">“스페인에서 온 건 아니고요, 역삼동 살아요.”</p>
+<div class="fit"><b>70%</b><span>우리와의 궁합</span></div>
+<dl class="sc"><div class="m"><dt>수다 점수</dt><dd><span class="dots" role="img" aria-label="5점 중 4점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><small>천천히 나와서 말할 틈이 많음</small></dd></div><div class="m"><dt>지갑 평화도</dt><dd><span class="dots" role="img" aria-label="5점 중 3점"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><small>1인 34,500원</small></dd></div><div class="m"><dt>배고픔 안전도</dt><dd><span class="dots" role="img" aria-label="5점 중 3점"><i class=on></i><i class=on></i><i class=on></i><i></i><i></i></span><small>다음 접시를 기다릴 수 있음</small></dd></div></dl>
+<div><h3>매력 포인트</h3><p>비행기표 없이 여행 온 기분을 냅니다. 2인 세트라 메뉴 고민도 짧아요.</p></div>
+<div class="bad"><h3>단점 고백</h3><p>음식 나오는 간격이 길었다는 후기가 있음</p></div>
+<div><h3>분위기</h3><p>스페인 느낌의 이국적인 공간</p></div>
+<div><h3>대표 메뉴</h3><ul><li><span>트라가세트 2인</span><b>69,000원</b></li><li><span>감바스피칸테</span><b>17,000원</b></li></ul></div>
+<div><h3>1인 예상</h3><p><b>34,500원</b><small>2인 세트</small></p></div>
+<div><h3>평판</h3><p><b>★ 4.0</b><small>카카오맵 후기 127개</small></p></div>
+<div><h3>27일 저녁</h3><p><b>17:30~22:00</b><small>역삼역 6번 출구 7분</small></p></div>
+<div class="go"><a href="https://place.map.kakao.com/334332881" target="_blank" rel="noopener" aria-label="트라가 역삼본점 카카오맵에서 보기">카카오맵에서 보기</a><small>찾은 곳: 인스타 #강남맛집</small></div>
+</article>
+<article>
+<header><span class="no">4번</span><span class="face" aria-hidden="true">🍜</span><h2>까폼 본점</h2><p>태국 음식</p></header>
+<p class="say">“인기가 많아서 좀 기다리셔야 해요.”</p>
+<div class="fit"><b>50%</b><span>우리와의 궁합</span></div>
+<dl class="sc"><div class="m"><dt>수다 점수</dt><dd><span class="dots" role="img" aria-label="5점 중 2점"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><small>자리가 좁다는 후기</small></dd></div><div class="m"><dt>지갑 평화도</dt><dd><span class="dots" role="img" aria-label="5점 중 5점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i class=on></i></span><small>1인 26,500원</small></dd></div><div class="m"><dt>배고픔 안전도</dt><dd><span class="dots" role="img" aria-label="5점 중 1점"><i class=on></i><i></i><i></i><i></i><i></i></span><small>주말 웨이팅 후기</small></dd></div></dl>
+<div><h3>매력 포인트</h3><p>돼지등뼈가 산처럼 나옵니다. 어색할 틈이 없는 첫인상이에요.</p></div>
+<div class="bad"><h3>단점 고백</h3><p>웨이팅이 길다는 후기가 여럿 있음</p></div>
+<div><h3>분위기</h3><p>방콕 감성의 지하 식당</p></div>
+<div><h3>대표 메뉴</h3><ul><li><span>랭쎕(M)</span><b>25,000원</b></li><li><span>팟타이</span><b>14,000원</b></li></ul></div>
+<div><h3>1인 예상</h3><p><b>26,500원</b><small>랭쎕 + 팟타이 + 카오카무</small></p></div>
+<div><h3>평판</h3><p><b>★ 3.9</b><small>카카오맵 후기 530개</small></p></div>
+<div><h3>27일 저녁</h3><p><b>11:30~22:00</b><small>압구정로데오역 5번 출구 6분</small></p></div>
+<div class="go"><a href="https://place.map.kakao.com/558503389" target="_blank" rel="noopener" aria-label="까폼 본점 카카오맵에서 보기">카카오맵에서 보기</a><small>찾은 곳: 인스타 #강남맛집</small></div>
+</article>
+<article>
+<header><span class="no">5번</span><span class="face" aria-hidden="true">🔥</span><h2>풍년집 역삼본점</h2><p>소갈비살</p></header>
+<p class="say">“저는 한 우물만 팝니다. 소갈비살이요.”</p>
+<div class="fit"><b>60%</b><span>우리와의 궁합</span></div>
+<dl class="sc"><div class="m"><dt>수다 점수</dt><dd><span class="dots" role="img" aria-label="5점 중 2점"><i class=on></i><i class=on></i><i></i><i></i><i></i></span><small>시끌벅적하고 손이 바쁨</small></dd></div><div class="m"><dt>지갑 평화도</dt><dd><span class="dots" role="img" aria-label="5점 중 4점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><small>1인 30,000원</small></dd></div><div class="m"><dt>배고픔 안전도</dt><dd><span class="dots" role="img" aria-label="5점 중 4점"><i class=on></i><i class=on></i><i class=on></i><i class=on></i><i></i></span><small>쉬는 시간 없이 밤 12시까지</small></dd></div></dl>
+<div><h3>매력 포인트</h3><p>메뉴가 하나라 “뭐 먹지”로 싸울 일이 없습니다. 밤 12시까지 함께해요.</p></div>
+<div class="bad"><h3>단점 고백</h3><p>고기 질이 아쉽다는 최근 후기가 있음</p></div>
+<div><h3>분위기</h3><p>시끌벅적한 2층짜리 고깃집</p></div>
+<div><h3>대표 메뉴</h3><ul><li><span>참숯불소갈비살 180g</span><b>20,000원</b></li></ul></div>
+<div><h3>1인 예상</h3><p><b>30,000원</b><small>소갈비살 3인분</small></p></div>
+<div><h3>평판</h3><p><b>★ 4.1</b><small>카카오맵 후기 35개</small></p></div>
+<div><h3>27일 저녁</h3><p><b>11:00~24:00</b><small>역삼역 3번 출구 13분</small></p></div>
+<div class="go"><a href="https://place.map.kakao.com/1564730733" target="_blank" rel="noopener" aria-label="풍년집 역삼본점 카카오맵에서 보기">카카오맵에서 보기</a><small>찾은 곳: 인스타 #강남맛집</small></div>
+</article>
+</section>
+<div class="foot"><p>궁합은 수다 점수를 두 배로 쳐서 지갑 평화도, 배고픔 안전도와 더한 값입니다. 카카오맵 후기, 가격, 영업시간을 보고 직접 매긴 점수라 카카오맵 별점과는 다릅니다.</p>
+<p>2026년 12월 25일에 인스타그램 #강남맛집에서 찾고 카카오맵으로 확인했습니다. 비스트로 논현은 카카오맵 검색으로 찾았습니다. 1인 예상은 음료를 뺀 금액입니다.</p>
+<p>27일에 빈자리가 있는지와 연말 가격은 확인하지 못했습니다. 예약할 때 물어보세요.</p></div>
 </main></body></html>
