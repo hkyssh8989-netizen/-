@@ -1,4 +1,4 @@
-# GitHub에는 week-1, week-2, week-3, week-4 폴더만 올리기
+# GitHub에는 week-1, week-2, week-3, week-4, week-5 폴더만 올리기
 # (그 밖의 폴더는 내 컴퓨터에만 두기)
 /*
 !/.gitignore
@@ -6,6 +6,7 @@
 !/week-2/
 !/week-3/
 !/week-4/
+!/week-5/
 
 # 비밀 키가 들어 있는 파일: 절대 GitHub에 올리지 않기
 .env

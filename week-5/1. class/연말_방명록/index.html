@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>연말 방명록 | 불 켜진 창문</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231a2340'/><rect x='7' y='7' width='18' height='18' fill='%23ffc861'/><path d='M16 7v18M7 16h18' stroke='%231a2340' stroke-width='2'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: '#1a2340',
+            wall: '#59638c',
+            snow: '#eff3f7',
+            ink: '#222b45',
+            mute: '#56607c',
+            lamp: '#ffc861',
+            berry: '#b3263f',
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans KR"', 'sans-serif'],
+            title: ['"Gowun Batang"', 'serif'],
+            hand: ['Gaegu', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- 모든 CDN은 버전 고정. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    body { word-break: keep-all; overflow-wrap: anywhere; }
+    html { scrollbar-gutter: stable; }
+    .font-hand { word-spacing: -.18em; }
+    .sky { background: linear-gradient(#141c35 0%, #2a3158 55%, #64507a 100%); }
+    dialog::backdrop { background: rgba(15, 21, 42, .72); }
+
+    /* 새 인사가 등록되면 형광등처럼 깜빡이다 켜진다 */
+    @keyframes switch-on {
+      0%, 18%, 30% { filter: brightness(.25); }
+      12%, 24% { filter: brightness(1.3); }
+      45% { filter: brightness(1.5); }
+      100% { filter: brightness(1); }
+    }
+    .switch-on { animation: switch-on 1.5s ease-out .5s backwards; }
+
+    @keyframes twinkle { 50% { opacity: .35; } }
+    .bulb { animation: twinkle 2.8s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .switch-on, .bulb { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-snow font-sans text-ink antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    // ========================================
+    // React Hooks
+    // ========================================
+    const { useState, useEffect, useLayoutEffect, useMemo, useRef, useId } = React;
+
+    // ========================================
+    // 📦 상수
+    // ========================================
+    const API_BASE_URL = '/api';
+    const STORAGE_KEY = 'yearend-guestbook-v2';
+    const OLD_STORAGE_KEY = 'yearend-guestbook-v1';
+    const ROOMS_PER_FLOOR = 6;
+    const MIN_FLOORS = 5;
+    const NAME_MAX = 12;
+    const MESSAGE_MAX = 120;
+
+    // 인사 종류가 곧 창문 불빛 색
+    const KINDS = {
+      thanks: { label: '고마움', light: '#ffc861' },
+      cheer: { label: '응원', light: '#ff9d7a' },
+      wish: { label: '새해 소망', light: '#a9dcae' },
+      hello: { label: '안부', light: '#f3b6cf' },
+    };
+
+    const DECOS = { tree: '트리', candle: '촛불', cat: '고양이', snowman: '눈사람' };
+
+    // ========================================
+    // 🛠 유틸리티
+    // ========================================
+    // 인사는 모두 서버의 txt에 있다. 브라우저에는 어떤 것이 내 인사인지(mine)와 온기를 보낸 기록(liked)만 둔다.
+    // unsaved: txt 저장 기능이 없던 버전에서 써서 아직 txt에 없는 인사
+    const isEntry = (e) => e && KINDS[e.kind] && DECOS[e.deco] && Number.isInteger(e.room);
+
+    const loadLocal = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.mine) && Array.isArray(saved.liked)) {
+          return {
+            mine: saved.mine.filter((x) => typeof x === 'string'),
+            liked: saved.liked,
+            unsaved: [...(saved.unsaved || []), ...saved.mine].filter(isEntry),
+          };
+        }
+        const old = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY));
+        if (Array.isArray(old)) {
+          const unsaved = old.filter((e) => isEntry(e) && e.mine);
+          return { mine: [], liked: unsaved.filter((e) => e.liked).map((e) => e.id), unsaved };
+        }
+      } catch (error) { /* 저장소를 못 읽으면 빈 상태로 시작 */ }
+      return { mine: [], liked: [], unsaved: [] };
+    };
+
+    const NO_SERVER = '방명록 서버에 연결하지 못했어요. server.js가 켜져 있는지 확인해 주세요.';
+
+    const callApi = async (path, method = 'GET', data) => {
+      let body = null;
+      try {
+        const res = await fetch(`${API_BASE_URL}${path}`, {
+          method,
+          headers: data ? { 'Content-Type': 'application/json' } : undefined,
+          body: data ? JSON.stringify(data) : undefined,
+        });
+        body = await res.json();
+      } catch (error) { /* 아래에서 안내 */ }
+      if (!body || !body.success) throw new Error(body ? body.message : NO_SERVER);
+      return body.data;
+    };
+
+    const deleteEntry = (id) => callApi(`/entries/${encodeURIComponent(id)}`, 'DELETE');
+
+    const roomName = (room) => `${Math.floor(room / ROOMS_PER_FLOOR) + 1}0${(room % ROOMS_PER_FLOOR) + 1}호`;
+
+    const timeAgo = (time) => {
+      const minutes = Math.floor((Date.now() - time) / 60000);
+      if (minutes < 1) return '방금';
+      if (minutes < 60) return `${minutes}분 전`;
+      if (minutes < 1440) return `${Math.floor(minutes / 60)}시간 전`;
+      return `${Math.floor(minutes / 1440)}일 전`;
+    };
+
+    const daysToNewYear = () => {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((new Date(now.getFullYear() + 1, 0, 1) - today) / 86400000);
+    };
+
+    // 빈 창문이 한 층보다 적게 남으면 한 층 더 올린다
+    const countFloors = (entries) => {
+      const top = entries.reduce((max, e) => Math.max(max, Math.floor(e.room / ROOMS_PER_FLOOR) + 1), 0);
+      return Math.max(MIN_FLOORS, top, Math.ceil((entries.length + ROOMS_PER_FLOOR) / ROOMS_PER_FLOOR));
+    };
+
+    const pickEmptyRoom = (entries) => {
+      const taken = new Set(entries.map((e) => e.room));
+      const empty = Array.from({ length: countFloors(entries) * ROOMS_PER_FLOOR }, (_, i) => i).filter((i) => !taken.has(i));
+      return empty[Math.floor(Math.random() * empty.length)];
+    };
+
+    // ========================================
+    // 🎨 Design System Components
+    // ========================================
+    const FOCUS = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-berry';
+
+    const Button = ({ variant = 'primary', size = 'md', className = '', ...props }) => {
+      const variants = {
+        primary: 'bg-berry text-white hover:bg-[#961c33]',
+        lamp: 'bg-lamp text-night hover:bg-[#ffd787] focus-visible:!outline-white',
+        secondary: 'border border-ink/25 bg-white text-ink hover:border-ink/60',
+        ghost: 'text-mute underline decoration-mute/40 underline-offset-4 hover:text-ink',
+      };
+      const sizes = { sm: 'min-h-[40px] px-3 text-sm', md: 'min-h-[46px] px-5', lg: 'min-h-[54px] px-7 text-lg' };
+      return <button type="button" className={`rounded-lg font-semibold transition-colors ${FOCUS} ${variants[variant]} ${sizes[size]} ${className}`} {...props} />;
+    };
+
+    const Field = ({ label, error, count, max, multiline = false, className = '', ...props }) => {
+      const id = useId();
+      const Tag = multiline ? 'textarea' : 'input';
+      return (
+        <div>
+          <div className="mb-1.5 flex justify-between text-sm">
+            <label htmlFor={id} className="font-semibold">{label}</label>
+            <span className="text-mute">{count}/{max}</span>
+          </div>
+          <Tag
+            id={id}
+            maxLength={max}
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? `${id}-error` : undefined}
+            className={`w-full rounded-lg border bg-white px-3.5 py-2.5 placeholder:text-mute/80 ${FOCUS} ${error ? 'border-berry' : 'border-ink/30'} ${className}`}
+            {...props}
+          />
+          {error && <p id={`${id}-error`} className="mt-1 text-sm font-medium text-berry">{error}</p>}
+        </div>
+      );
+    };
+
+    const Modal = ({ title, onClose, children }) => {
+      const ref = useRef(null);
+      const titleId = useId();
+      useLayoutEffect(() => {
+        const dialog = ref.current;
+        const before = document.activeElement;
+        dialog.showModal();
+        const target = dialog.querySelector('[data-autofocus]');
+        if (target) target.focus();
+        document.body.style.overflow = 'hidden';
+        return () => {
+          dialog.close();
+          document.body.style.overflow = '';
+          if (before && before.isConnected) before.focus({ preventScroll: true });
+        };
+      }, []);
+      return (
+        <dialog
+          ref={ref}
+          aria-labelledby={titleId}
+          onCancel={(e) => { e.preventDefault(); onClose(); }}
+          onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}
+          className="m-auto max-h-[92dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl bg-snow p-0 text-ink"
+        >
+          <div className="p-5 sm:p-7">
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <h2 id={titleId} className="font-title text-2xl leading-snug">{title}</h2>
+              <button type="button" onClick={onClose} aria-label="닫기" className={`-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-2xl text-mute hover:bg-ink/10 ${FOCUS}`}>×</button>
+            </div>
+            {children}
+          </div>
+        </dialog>
+      );
+    };
+
+    // ========================================
+    // 🧩 Common Components
+    // ========================================
+    const DecoShape = ({ deco }) => {
+      const shapes = {
+        tree: <g><path d="M20 5l7 9h-4l6 8H11l6-8h-4z" /><path d="M18 22h4v6h-4z" /></g>,
+        candle: <g><path d="M10 17h5v11h-5zM18 12h5v16h-5zM26 19h5v9h-5z" /><path fill="#fff" d="M12.500 10q3 4 0 6-3-2 0-6zM20.500 5q3 4 0 6-3-2 0-6zM28.500 12q3 4 0 6-3-2 0-6z" /></g>,
+        cat: <path d="M13 28q-1-9 4-12l-1-8 4 3h3l4-3-1 8q4 4 3 9 3 0 4-4l2 1q-1 6-7 6z" />,
+        snowman: <g><circle cx="20" cy="22" r="7.500" /><circle cx="20" cy="11.500" r="5" /><path d="M14 7h12v1.500H14zM16.500 2h7v6h-7z" /></g>,
+      };
+      return <svg viewBox="0 0 40 28" className="absolute inset-x-0 bottom-0 h-[88%] w-full" fill="#4a2f3d" aria-hidden="true">{shapes[deco]}</svg>;
+    };
+
+    // 불 켜진 창문 하나. 건물, 카드, 작성 폼 미리보기에서 함께 쓴다
+    const LitWindow = ({ kind, deco, className = '' }) => (
+      <span
+        className={`relative block aspect-[5/4] overflow-hidden border-2 border-[#e9ecf5] ${className}`}
+        style={{ background: `radial-gradient(circle at 50% 30%, #fff6dc, ${KINDS[kind].light} 65%)` }}
+      >
+        <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-[#e9ecf5]/80" />
+        <DecoShape deco={deco} />
+      </span>
+    );
+
+    const Snowfall = () => {
+      const ref = useRef(null);
+      useEffect(() => {
+        const canvas = ref.current;
+        const ctx = canvas.getContext('2d');
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let frame;
+        const flakes = Array.from({ length: 90 }, () => ({
+          x: Math.random(), y: Math.random(), r: 0.8 + Math.random() * 2.2, sway: Math.random() * 6.28,
+        }));
+        const draw = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = 'rgba(255,255,255,.75)';
+          flakes.forEach((f) => {
+            if (!still) {
+              f.y += (f.r * 0.28) / canvas.height;
+              f.sway += 0.01;
+              if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+            }
+            ctx.beginPath();
+            ctx.arc(f.x * canvas.width + Math.sin(f.sway) * 12, f.y * canvas.height, f.r, 0, 6.29);
+            ctx.fill();
+          });
+          if (!still) frame = requestAnimationFrame(draw);
+        };
+        const resize = () => {
+          canvas.width = canvas.offsetWidth;
+          canvas.height = canvas.offsetHeight;
+          cancelAnimationFrame(frame);
+          draw();
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(canvas);
+        return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+      }, []);
+      return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+    };
+
+    // 멀리 보이는 남산과 동네 지붕
+    const Skyline = () => (
+      <svg viewBox="0 0 1200 260" preserveAspectRatio="xMidYMax slice" className="absolute inset-x-0 bottom-0 h-64 w-full" aria-hidden="true">
+        <path fill="#4c426f" d="M0 260V190Q180 80 330 120T640 190T1200 150V260z" />
+        <path fill="#4c426f" d="M276 118V74h-7v-9h7V52h3V14h3v38h3v13h7v9h-7v44z" />
+        <path fill="#383760" d="M0 260V196h70v-26h64v42h50v-60h58v48h84v-22h60v44h90v-66h62v50h74v-28h66v40h94v-62h60v46h84v-26h70v42h90v-58h124V260z" />
+      </svg>
+    );
+
+    const Building = ({ entries, newId, onOpen, onPick }) => {
+      const floors = countFloors(entries);
+      const byRoom = new Map(entries.map((e) => [e.room, e]));
+      const year = new Date().getFullYear();
+      return (
+        <div className="w-full max-w-[540px]">
+          <div className="mx-auto h-5 w-24 rounded-t bg-[#454e77]"><div className="h-2 rounded-t bg-white" /></div>
+          <div className="h-4 rounded-t-lg bg-white" />
+          <div className="bg-wall px-3 pb-0 pt-2 sm:px-6">
+            <div className="flex justify-between" aria-hidden="true">
+              {Array.from({ length: 15 }, (_, i) => (
+                <span key={i} className="bulb h-2 w-2 rounded-full" style={{ background: Object.values(KINDS)[i % 4].light, animationDelay: `${(i % 5) * 0.5}s`, transform: `translateY(${Math.sin((i / 14) * Math.PI) * 9}px)` }} />
+              ))}
+            </div>
+            <p className="pb-3 pt-4 text-center font-title text-lg text-white">연말아파트 {year}동</p>
+            <ul className="grid grid-cols-6 gap-x-2 gap-y-3 sm:gap-x-3.5 sm:gap-y-4" aria-label="창문 목록">
+              {Array.from({ length: floors }, (_, f) => floors - 1 - f).flatMap((floor) =>
+                Array.from({ length: ROOMS_PER_FLOOR }, (_, col) => {
+                  const room = floor * ROOMS_PER_FLOOR + col;
+                  const entry = byRoom.get(room);
+                  return (
+                    <li key={room} className="group relative">
+                      <button
+                        type="button"
+                        id={`room-${room}`}
+                        onClick={() => (entry ? onOpen(entry.id) : onPick(room))}
+                        aria-label={entry ? `${roomName(room)}, ${entry.name}의 인사 읽기` : `${roomName(room)}, 빈 창문에 인사 남기기`}
+                        className="block w-full focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
+                      >
+                        {entry ? (
+                          <LitWindow kind={entry.kind} deco={entry.deco} className={`transition-[filter] group-hover:brightness-110 ${entry.id === newId ? 'switch-on' : ''}`} />
+                        ) : (
+                          <span className="grid aspect-[5/4] place-items-center border-2 border-[#7d87ae] bg-[#2b3357] text-xl leading-none text-transparent transition-colors group-hover:bg-[#434c78] group-hover:text-white group-focus-within:text-white">+</span>
+                        )}
+                        <span className="block h-1 bg-white/90" />
+                      </button>
+                      <span aria-hidden="true" className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded bg-white px-2 py-1 text-xs font-medium text-ink sm:group-hover:block">
+                        {roomName(room)} {entry ? entry.name : '비어 있어요'}
+                      </span>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+            <div className="mx-auto mt-5 flex h-14 w-20 gap-0.5 border-4 border-b-0 border-[#434c78] bg-[#434c78]" aria-hidden="true">
+              <span className="flex-1 bg-lamp/90" /><span className="flex-1 bg-lamp/90" />
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const WarmthButton = ({ entry, onWarm }) => (
+      <button
+        type="button"
+        aria-pressed={entry.liked}
+        onClick={() => onWarm(entry.id)}
+        className={`min-h-[40px] rounded-lg border px-3 text-sm font-medium transition-colors ${FOCUS} ${entry.liked ? 'border-berry bg-berry text-white' : 'border-ink/20 bg-white text-ink hover:border-berry hover:text-berry'}`}
+      >
+        {entry.liked ? '온기 보냄' : '온기 보내기'} {entry.warmth}
+      </button>
+    );
+
+    const EntryCard = ({ entry, onWarm, onDelete }) => (
+      <li className="flex flex-col rounded-xl bg-white p-5">
+        <div className="flex items-center gap-3.5">
+          <LitWindow kind={entry.kind} deco={entry.deco} className="w-14 shrink-0 !border-[#c9d0e0]" />
+          <div className="min-w-0">
+            <p className="font-semibold">{entry.name}</p>
+            <p className="text-sm text-mute">{roomName(entry.room)}, {timeAgo(entry.createdAt)}</p>
+          </div>
+        </div>
+        <p className="my-4 whitespace-pre-line font-hand text-[1.45rem] leading-[1.4]">{entry.message}</p>
+        <div className="mt-auto flex items-center justify-between gap-2">
+          <WarmthButton entry={entry} onWarm={onWarm} />
+          {entry.mine && <Button variant="ghost" size="sm" onClick={() => onDelete(entry.id)}>지우기</Button>}
+        </div>
+      </li>
+    );
+
+    const WriteForm = ({ room, onSubmit }) => {
+      const [form, setForm] = useState({ name: '', message: '', kind: 'thanks', deco: 'tree' });
+      const [tried, setTried] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const [failed, setFailed] = useState('');
+      const formRef = useRef(null);
+      const errors = {
+        name: form.name.trim() ? '' : '이름이나 별명을 적어 주세요.',
+        message: form.message.trim() ? '' : '남길 인사를 적어 주세요.',
+      };
+      const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+
+      const submit = async (e) => {
+        e.preventDefault();
+        if (saving) return;
+        setTried(true);
+        if (errors.name || errors.message) {
+          formRef.current.querySelector(errors.name ? 'input' : 'textarea').focus();
+          return;
+        }
+        setSaving(true);
+        setFailed('');
+        try {
+          await onSubmit({ ...form, name: form.name.trim(), message: form.message.trim(), room });
+        } catch (error) {
+          setFailed(error.message);
+          setSaving(false);
+        }
+      };
+
+      const choices = (legend, key, options) => (
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {options.map(([value, label, color]) => (
+              <label key={value} className="cursor-pointer">
+                <input type="radio" name={key} value={value} checked={form[key] === value} onChange={set(key)} className="peer sr-only" />
+                <span className="flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-ink/25 bg-white px-2 text-sm font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-berry">
+                  {color && <span className="h-3 w-3 rounded-sm" style={{ background: color }} />}{label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      );
+
+      return (
+        <form ref={formRef} onSubmit={submit} noValidate className="space-y-5">
+          <div className="flex items-center gap-4 rounded-xl bg-night p-4 text-white">
+            <LitWindow kind={form.kind} deco={form.deco} className="w-24 shrink-0" />
+            <p className="text-[0.95rem] leading-relaxed">인사를 남기면 {roomName(room)} 창문이 이렇게 켜져요.</p>
+          </div>
+          <Field label="이름 또는 별명" data-autofocus value={form.name} onChange={set('name')} count={form.name.length} max={NAME_MAX} autoComplete="off" placeholder="예: 귤한박스" error={tried && errors.name} />
+          <Field label="인사" multiline rows={3} value={form.message} onChange={set('message')} count={form.message.length} max={MESSAGE_MAX} placeholder="올해 고마웠던 일이나 새해 소망을 적어 보세요" error={tried && errors.message} className="font-hand text-[1.4rem] leading-snug" />
+          {choices('어떤 인사인가요?', 'kind', Object.entries(KINDS).map(([k, v]) => [k, v.label, v.light]))}
+          {choices('창가에 무엇을 둘까요?', 'deco', Object.entries(DECOS))}
+          {failed && <p role="alert" className="font-medium text-berry">{failed}</p>}
+          <Button type="submit" size="lg" className="w-full" aria-disabled={saving}>{saving ? '저장하는 중' : '창문에 불 켜기'}</Button>
+        </form>
+      );
+    };
+
+    const ConfirmBody = ({ text, action, onCancel, onConfirm }) => {
+      const [busy, setBusy] = useState(false);
+      const [failed, setFailed] = useState('');
+      const confirm = async () => {
+        if (busy) return;
+        setBusy(true);
+        setFailed('');
+        try {
+          await onConfirm();
+        } catch (error) {
+          setFailed(error.message);
+          setBusy(false);
+        }
+      };
+      return (
+        <div>
+          <p className="mb-6 leading-relaxed">{text}</p>
+          {failed && <p role="alert" className="mb-4 font-medium text-berry">{failed}</p>}
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" data-autofocus onClick={onCancel}>그대로 두기</Button>
+            <Button aria-disabled={busy} onClick={confirm}>{action}</Button>
+          </div>
+        </div>
+      );
+    };
+
+    // ========================================
+    // 📄 Page Component
+    // ========================================
+    const GuestbookPage = () => {
+      const [local, setLocal] = useState(loadLocal);
+      const [remote, setRemote] = useState({ status: 'loading', entries: [], skipped: [] });
+      const [modal, setModal] = useState(null); // { type: 'write' | 'read' | 'delete' | 'reset', room?, id? }
+      const [filter, setFilter] = useState('all');
+      const [sort, setSort] = useState('new');
+      const [newId, setNewId] = useState(null);
+      const [toast, setToast] = useState('');
+
+      const entries = useMemo(() => remote.entries.map((e) => {
+        const liked = local.liked.includes(e.id);
+        return { ...e, mine: local.mine.includes(e.id), liked, warmth: e.warmth + (liked ? 1 : 0) };
+      }), [remote.entries, local]);
+
+      // 브라우저에만 있던 예전 인사를 txt로 옮긴다. 창문이 겹치면 빈 창문으로 간다
+      const moveUnsaved = async (current) => {
+        const list = [...current];
+        for (const old of local.unsaved) {
+          const room = list.some((e) => e.room === old.room) ? pickEmptyRoom(list) : old.room;
+          const saved = await callApi('/entries', 'POST', { ...old, room });
+          list.unshift(saved);
+          setLocal((prev) => ({
+            mine: [saved.id, ...prev.mine],
+            liked: prev.liked.map((id) => (id === old.id ? saved.id : id)),
+            unsaved: prev.unsaved.filter((e) => e.id !== old.id),
+          }));
+          setRemote((prev) => ({ ...prev, entries: [saved, ...prev.entries] }));
+        }
+      };
+
+      const load = () => {
+        setRemote({ status: 'loading', entries: [], skipped: [] });
+        callApi('/entries').then(
+          (data) => {
+            setRemote({ status: 'ready', ...data });
+            moveUnsaved(data.entries).catch((error) => setToast(`전에 쓴 인사를 옮기지 못했어요. ${error.message}`));
+          },
+          (error) => setRemote({ status: 'error', entries: [], skipped: [], message: error.message })
+        );
+      };
+
+      useEffect(load, []);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(local)); } catch (error) { /* 저장이 막혀도 화면은 동작 */ }
+      }, [local]);
+
+      useEffect(() => {
+        if (!toast) return undefined;
+        const timer = setTimeout(() => setToast(''), 4000);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      const visible = useMemo(() => entries
+        .filter((e) => filter === 'all' || e.kind === filter)
+        .sort((a, b) => (sort === 'warm' && b.warmth - a.warmth) || b.createdAt - a.createdAt), [entries, filter, sort]);
+
+      const active = modal && modal.id ? entries.find((e) => e.id === modal.id) : null;
+      const close = () => setModal(null);
+      const openWrite = (room) => setModal({ type: 'write', room });
+
+      const addEntry = async (data) => {
+        const saved = await callApi('/entries', 'POST', data);
+        setLocal((prev) => ({ ...prev, mine: [saved.id, ...prev.mine] }));
+        setRemote((prev) => ({ ...prev, entries: [saved, ...prev.entries] }));
+        setNewId(saved.id);
+        setFilter('all');
+        close();
+        setToast(`${roomName(data.room)}에 불이 켜졌어요. txt에도 저장했어요.`);
+        setTimeout(() => {
+          const target = document.getElementById(`room-${data.room}`);
+          if (!target) return;
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }, 60);
+      };
+
+      const warm = (id) => setLocal({
+        ...local,
+        liked: local.liked.includes(id) ? local.liked.filter((x) => x !== id) : [...local.liked, id],
+      });
+
+      const forget = (id) => {
+        setLocal((prev) => ({ ...prev, mine: prev.mine.filter((x) => x !== id), liked: prev.liked.filter((x) => x !== id) }));
+        setRemote((prev) => ({ ...prev, entries: prev.entries.filter((e) => e.id !== id) }));
+      };
+
+      const remove = async () => {
+        await deleteEntry(modal.id);
+        forget(modal.id);
+        close();
+        setToast('인사를 지웠어요.');
+      };
+
+      const reset = async () => {
+        for (const entry of entries.filter((e) => e.mine)) {
+          await deleteEntry(entry.id);
+          forget(entry.id);
+        }
+        setLocal({ mine: [], liked: [], unsaved: [] });
+        setFilter('all');
+        close();
+        setToast('내 인사와 온기를 모두 지웠어요.');
+      };
+
+      return (
+        <div>
+          <header className="sky relative overflow-hidden">
+            <Skyline />
+            <Snowfall />
+            <div className="relative mx-auto grid max-w-6xl items-end gap-10 px-4 pt-12 sm:px-8 lg:grid-cols-[1fr_540px] lg:gap-14 lg:pt-16">
+              <div className="text-white lg:self-center lg:pb-28">
+                <h1 className="font-title text-[2.3rem] leading-[1.3] sm:text-5xl sm:leading-[1.3]">올해의 인사를<br />창문에 켜 두세요</h1>
+                <p className="mt-5 max-w-md text-lg leading-relaxed text-white/90">
+                  새해까지 {daysToNewYear()}일. {remote.status === 'loading' ? '창문에 불을 켜는 중이에요.' : `지금 ${entries.length}개의 창문에 불이 켜져 있어요.`} 켜진 창문을 누르면 인사를 읽고, 꺼진 창문을 누르면 내 인사를 남길 수 있어요.
+                </p>
+                <Button variant="lamp" size="lg" className="mt-7" onClick={() => openWrite(pickEmptyRoom(entries))}>인사 남기기</Button>
+              </div>
+              <div className="flex justify-center lg:justify-end">
+                <Building entries={entries} newId={newId} onOpen={(id) => setModal({ type: 'read', id })} onPick={openWrite} />
+              </div>
+            </div>
+            <svg viewBox="0 0 1200 60" preserveAspectRatio="none" className="relative -mt-3 block h-12 w-full fill-snow" aria-hidden="true"><path d="M0 60V26Q200-6 460 18T900 16T1200 24V60z" /></svg>
+          </header>
+
+          <main className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-8">
+            <h2 className="font-title text-3xl">도착한 인사</h2>
+            <div className="mb-7 mt-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap gap-2" role="group" aria-label="인사 종류로 골라 보기">
+                {[['all', { label: '전체' }], ...Object.entries(KINDS)].map(([key, kind]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                    className={`flex min-h-[42px] items-center gap-2 rounded-lg border px-3.5 text-sm font-medium transition-colors ${FOCUS} ${filter === key ? 'border-ink bg-ink text-white' : 'border-ink/20 bg-white hover:border-ink/60'}`}
+                  >
+                    {kind.light && <span className="h-3 w-3 rounded-sm" style={{ background: kind.light }} />}
+                    {kind.label} {key === 'all' ? entries.length : entries.filter((e) => e.kind === key).length}
+                  </button>
+                ))}
+              </div>
+              <select aria-label="정렬" value={sort} onChange={(e) => setSort(e.target.value)} className={`min-h-[42px] rounded-lg border border-ink/20 bg-white px-3 text-sm font-medium ${FOCUS}`}>
+                <option value="new">최신순</option>
+                <option value="warm">온기 많은 순</option>
+              </select>
+            </div>
+
+            {remote.status === 'error' && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-berry bg-white p-5">
+                <p className="font-medium">{remote.message}</p>
+                <Button variant="secondary" size="sm" onClick={load}>다시 불러오기</Button>
+              </div>
+            )}
+            {remote.skipped.length > 0 && (
+              <div role="status" className="mb-5 rounded-xl border border-ink/25 bg-white p-5">
+                <p className="font-semibold">데모데이터.txt에서 읽지 못한 인사가 {remote.skipped.length}개 있어요.</p>
+                <ul className="mt-2 text-sm text-mute">{remote.skipped.map((line) => <li key={line}>{line}</li>)}</ul>
+              </div>
+            )}
+
+            {remote.status === 'loading' ? (
+              <p role="status" className="py-14 text-center text-lg text-mute">인사를 불러오는 중이에요.</p>
+            ) : remote.status === 'error' && !entries.length ? null : visible.length ? (
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((e) => <EntryCard key={e.id} entry={e} onWarm={warm} onDelete={(id) => setModal({ type: 'delete', id })} />)}
+              </ul>
+            ) : (
+              <div className="rounded-xl bg-white px-6 py-14 text-center">
+                <p className="mb-5 text-lg">아직 이 종류의 인사가 없어요. 첫 불을 켜 주세요.</p>
+                <Button onClick={() => openWrite(pickEmptyRoom(entries))}>인사 남기기</Button>
+              </div>
+            )}
+          </main>
+
+          <footer className="border-t border-ink/10">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-mute sm:px-8">
+              <p>데모 인사는 데모데이터.txt에서 읽어 온 지어낸 내용이에요. 새로 쓴 인사도 그 파일에 저장돼요. 온기는 이 브라우저에만 남아요.</p>
+              <Button variant="ghost" size="sm" className="!px-0" onClick={() => setModal({ type: 'reset' })}>내 인사 모두 지우기</Button>
+            </div>
+          </footer>
+
+          {modal && modal.type === 'write' && (
+            <Modal title={`${roomName(modal.room)}에 인사 남기기`} onClose={close}><WriteForm room={modal.room} onSubmit={addEntry} /></Modal>
+          )}
+          {modal && modal.type === 'read' && active && (
+            <Modal title={`${roomName(active.room)}, ${active.name}`} onClose={close}>
+              <LitWindow kind={active.kind} deco={active.deco} className="mx-auto w-44 !border-4 !border-[#c9d0e0]" />
+              <p className="my-6 whitespace-pre-line font-hand text-[1.75rem] leading-[1.4]">{active.message}</p>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-mute">{KINDS[active.kind].label}, {timeAgo(active.createdAt)}</p>
+                <WarmthButton entry={active} onWarm={warm} />
+              </div>
+            </Modal>
+          )}
+          {modal && (modal.type === 'delete' || modal.type === 'reset') && (
+            <Modal title={modal.type === 'delete' ? '이 인사를 지울까요?' : '내 인사를 모두 지울까요?'} onClose={close}>
+              <ConfirmBody
+                text={modal.type === 'delete'
+                  ? '창문의 불이 꺼지고 데모데이터.txt에서도 빠져요. 지운 인사는 되살릴 수 없어요.'
+                  : '이 브라우저에서 쓴 인사가 데모데이터.txt에서도 모두 빠지고, 보낸 온기도 사라져요. 되살릴 수 없어요.'}
+                action={modal.type === 'delete' ? '지우기' : '모두 지우기'}
+                onCancel={close}
+                onConfirm={modal.type === 'delete' ? remove : reset}
+              />
+            </Modal>
+          )}
+
+          <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-20 flex justify-center">
+            {toast && <p className="rounded-lg bg-ink px-5 py-3 font-medium text-white shadow-lg">{toast}</p>}
+          </div>
+        </div>
+      );
+    };
+
+    // ========================================
+    // 🚀 App & Rendering
+    // ========================================
+    const App = () => <GuestbookPage />;
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
