@@ -3,6 +3,11 @@
 - 말투: 뒤끝 있는 냉장고가 여는 시상식, 충청도 사투리로
 - 자막은 공백 포함 20자 이내, 사진마다 1줄
 
+## 완성 영상
+
+- **[▶ 완성본 바로 보기](https://hkyssh8989-netizen.github.io/-/week-5/q9-highlight/highlight.mp4)** (20초, 세로 영상, 배경음 있음)
+- 영상 파일: [highlight.mp4](highlight.mp4)
+
 ## 첫 화면 제목
 
 **2026 냉장고 뒤끝 시상식이유**
