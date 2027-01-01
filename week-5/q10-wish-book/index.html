@@ -2,6 +2,12 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
+  <script>
+    // 파일로 바로 열거나 GitHub Pages로 열면 덕담을 저장할 서버가 없으므로, 배포된 앱으로 보낸다
+    if (location.protocol === 'file:' || location.hostname.endsWith('.github.io')) {
+      location.replace('https://family-wishes-neon.vercel.app/');
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0c1736">
   <title>우리 가족 소원 풍등 ⭐</title>
