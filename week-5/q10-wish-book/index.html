@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c1736">
+  <title>우리 가족 소원 풍등 ⭐</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230c1736'/><path d='M8 10q1-6 8-6t8 6l-3 16q-5 2-10 0z' fill='%23ffb44d'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            night: '#0c1736',
+            snow: '#edf1f8',
+            ink: '#1d2743',
+            mute: '#55607e',
+            lamp: '#ffc766',
+            red: '#b5302f',
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans KR"', 'sans-serif'],
+            title: ['"Gowun Batang"', 'serif'],
+            hand: ['Gaegu', 'cursive'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- 모든 CDN은 버전 고정. Babel은 반드시 7.x -->
+  <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.25.9/babel.min.js"></script>
+  <style>
+    body { word-break: keep-all; overflow-wrap: anywhere; }
+    .font-hand { word-spacing: -.18em; }
+    .sky {
+      height: 100vh; height: 100svh; min-height: 600px;
+      container-type: size;
+      background: linear-gradient(#0c1736 0%, #18295a 48%, #3d4279 74%, #8d5a7c 90%, #d98a72 100%);
+    }
+
+    /* 풍등은 언덕 뒤에서 떠올라, 멀어질수록 작아지며 사라진다 */
+    @keyframes rise {
+      0% { transform: translateY(0) scale(1); opacity: 0; }
+      8% { opacity: 1; }
+      70% { opacity: .85; }
+      100% { transform: translateY(-96cqh) scale(.3); opacity: 0; }
+    }
+    @keyframes sway { from { transform: translateX(-9px) rotate(-3deg); } to { transform: translateX(9px) rotate(3deg); } }
+    .lantern { position: absolute; bottom: 20px; animation: rise linear infinite; will-change: transform; }
+    .lantern > span { display: block; position: relative; animation: sway 4s ease-in-out infinite alternate; filter: drop-shadow(0 0 16px rgba(255, 164, 71, .6)); }
+    .launch { left: 50%; bottom: 110px; margin-left: -48px; z-index: 5; animation: rise 9s ease-in 1 both; }
+    .lantern-name { writing-mode: vertical-rl; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lantern, .lantern > span { animation-play-state: paused; }
+      .launch { display: none; }
+    }
+  </style>
+</head>
+<body class="bg-snow font-sans text-ink antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useLayoutEffect, useRef, useId } = React;
+
+    // ========================================
+    // 📦 상수
+    // ========================================
+    const STORAGE_KEY = 'family-wishes-v1'; // 내가 쓴 덕담을 지우는 열쇠 {번호: 열쇠}. 덕담 자체는 DB에 있다
+    const NAME_MAX = 12;
+    const MESSAGE_MAX = 100;
+
+    // 받는 사람: 고르면 색동 풍등 색, 안내 문구, 추천 덕담이 함께 바뀐다. paper = [불빛, 종이, 가장자리]
+    const RECIPIENTS = {
+      all: {
+        label: '가족 모두', to: '가족 모두에게', paper: ['#fff4cf', '#ffc766', '#ee7440'],
+        guide: '한자리에 모인 것처럼, 다 같이 듣는 인사로 적어 보세요.',
+        ideas: ['우리 가족, 올해도 같이 웃고 같이 먹고 같이 건강합시다!', '새해엔 단톡방에 좋은 소식만 올라오길. 읽고 답장도 꼭 하기!'],
+      },
+      elders: {
+        label: '할머니·할아버지', to: '할머니·할아버지께', paper: ['#ffe9c9', '#f58a5c', '#c5342f'],
+        guide: '큰 소리로 읽어 드리기 좋게, 짧고 또박또박 적어 보세요.',
+        ideas: ['새해 복 많이 받으시고, 올해도 오래오래 저희 곁에 계셔 주세요. 자주 찾아뵐게요.', '올해는 아픈 데 없이 맛있는 것 많이 드세요. 전화 더 자주 드릴게요!'],
+      },
+      parents: {
+        label: '부모님', to: '부모님께', paper: ['#fff0ea', '#ffa9b4', '#d9567c'],
+        guide: '평소에 쑥스러워서 못 한 말을 풍등에 맡겨 보세요.',
+        ideas: ['늘 받기만 했어요. 새해에는 두 분 하고 싶은 것 먼저 하세요. 사랑합니다.', '엄마 아빠, 올해는 제 걱정 조금만 하시고 여행 많이 다니세요!'],
+      },
+      siblings: {
+        label: '형제자매', to: '형제자매에게', paper: ['#fbffdc', '#b9dc74', '#5d9c4c'],
+        guide: '놀려도 괜찮아요. 마지막 한 줄만 다정하게 적어 주세요.',
+        ideas: ['올해는 덜 싸우고 더 자주 보자. 밥은 네가 사고, 복은 내가 빌어 줄게.', '작년에 수고 많았다. 올해 네가 하는 일 다 잘될 거야.'],
+      },
+      kids: {
+        label: '아이들', to: '아이들에게', paper: ['#f2fcff', '#8fd3ee', '#3c88c4'],
+        guide: '아이가 혼자 읽을 수 있게 쉬운 말로 적어 보세요.',
+        ideas: ['새해에도 잘 먹고, 잘 자고, 신나게 놀자! 넌 지금 그대로 최고야.', '한 살 더 먹은 걸 축하해! 올해 하고 싶은 것 다 응원할게.'],
+      },
+    };
+    const recipientOf = (wish) => RECIPIENTS[wish.recipient] || RECIPIENTS.all;
+
+    // 언덕 위 양 가족의 새해 한마디. 누를 때마다 다음 말로 넘어간다
+    const SHEEP_LINES = [
+      ['양을 누르면 새해 한마디를 해 드려요.', '복은 양껏 받으세요. 남기지 말고요.', '올해 걱정은 양털처럼 가볍게!', '세뱃돈 소원은 저도 어쩔 수 없어요.'],
+      ['메에, 저도 한 살 먹었어요!', '떡국 두 그릇이면 두 살이에요?', '제 소원은 숙제 없는 한 해예요.'],
+      ['잠이 안 오면 우리를 세어 보세요. 셋이에요.', '목도리는 붉은 양의 해라서 맞췄어요.', '이상한 소원은 제가 먹어 버립니다.'],
+    ];
+
+    // 풍등 자리: [왼쪽 %, 크기 px, 한 번 떠오르는 초, 시작 위치 0~1]. 앞쪽 8개에 최근 덕담의 이름과 색을 입힌다
+    const LANTERNS = [
+      [12, 70, 30, .34], [70, 76, 34, .22], [40, 66, 31, .5], [84, 62, 28, .52],
+      [24, 60, 27, .14], [56, 68, 33, .36], [4, 58, 29, .6], [48, 62, 32, .08],
+      [32, 34, 40, .66], [64, 30, 42, .6], [90, 32, 44, .3], [18, 28, 46, .78], [76, 26, 45, .74], [52, 28, 43, .84],
+    ];
+
+    // ========================================
+    // 🛠 유틸리티
+    // ========================================
+    const loadKeys = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && typeof saved === 'object') return saved;
+      } catch (error) { /* 저장소를 못 읽으면 빈 상태로 시작 */ }
+      return {};
+    };
+
+    const callApi = async (path, method = 'GET', data) => {
+      let body = null;
+      try {
+        const res = await fetch(`/api${path}`, {
+          method,
+          headers: data ? { 'Content-Type': 'application/json' } : undefined,
+          body: data ? JSON.stringify(data) : undefined,
+        });
+        body = await res.json();
+      } catch (error) { /* 아래에서 안내 */ }
+      if (!body || !body.success) throw new Error(body ? body.message : '소원 풍등에 연결하지 못했어요. 인터넷을 확인하고 다시 시도해 주세요.');
+      return body.data;
+    };
+
+    const countChars = (text) => [...text.trim()].length; // 이모지도 한 글자로 센다
+
+    const writtenOn = (time) => new Date(time).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
+
+    const shortName = (name) => { const chars = [...name]; return chars.length > 4 ? `${chars.slice(0, 3).join('')}…` : name; };
+
+    const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ========================================
+    // 🎨 밤하늘 그림
+    // ========================================
+    const FOCUS = 'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-red';
+
+    const LanternShape = ({ size, name, recipient = 'all' }) => (
+      <span style={{ width: size }}>
+        <svg viewBox="0 0 60 76" className="block w-full">
+          <path fill={`url(#paper-${RECIPIENTS[recipient] ? recipient : 'all'})`} d="M7 20Q9 3 30 3t23 17l-7 47q-16 6-32 0z" />
+          <path fill="none" stroke="#a8431f" strokeOpacity=".35" d="M20 5q-5 14 1 64M40 5q5 14-1 64" />
+          <ellipse cx="30" cy="67" rx="16" ry="4" fill="#8a3518" />
+          <ellipse cx="30" cy="66" rx="9" ry="2.500" fill="#fff3c9" />
+        </svg>
+        {name && (
+          <span className="absolute inset-x-0 top-[9%] flex h-[74%] items-center justify-center">
+            <span className="lantern-name whitespace-nowrap font-title leading-none text-[#5a1f0e]" style={{ fontSize: size * 0.215 }}>{shortName(name)}</span>
+          </span>
+        )}
+      </span>
+    );
+
+    const Stars = () => (
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMin slice" fill="#fff">
+        {Array.from({ length: 110 }, (_, i) => (
+          <circle key={i} cx={(i * 389.7) % 1000} cy={((i * 211.3) % 470) + (i % 7)} r={0.6 + (i % 4) * 0.35} opacity={0.35 + (i % 5) * 0.13} />
+        ))}
+      </svg>
+    );
+
+    // 붉은 목도리를 두른 양. 하늘을 올려다본다
+    const Sheep = ({ className, flip, label, onClick }) => (
+      <button type="button" aria-label={label} onClick={onClick} className={`absolute rounded-xl transition-transform active:-translate-y-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-red ${className}`}>
+      <svg viewBox="0 0 120 100" className="block w-full" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
+        <path stroke="#2b2436" strokeWidth="6" strokeLinecap="round" d="M38 74v19M50 76v18M70 76v18M81 73v19" />
+        <g fill="#fbf3ea">
+          <circle cx="32" cy="58" r="17" /><circle cx="42" cy="43" r="17" /><circle cx="60" cy="39" r="18" />
+          <circle cx="77" cy="47" r="17" /><circle cx="80" cy="63" r="16" /><circle cx="62" cy="68" r="18" /><circle cx="44" cy="68" r="17" />
+          <circle cx="17" cy="55" r="7" />
+        </g>
+        <path fill="none" stroke="#e6d3cb" strokeWidth="3" strokeLinecap="round" d="M36 52q6 6 12 0M54 60q6 6 12 0M56 42q6 6 12 0" />
+        <path fill="#c43a35" d="M74 41q13 10 24 6l2 9q-15 6-28-6zM78 50l9 4-3 18-9-3z" />
+        <g transform="rotate(-24 94 32)">
+          <ellipse cx="96" cy="32" rx="16" ry="12" fill="#3a3046" />
+          <ellipse cx="80" cy="33" rx="4.500" ry="10" fill="#3a3046" transform="rotate(28 80 33)" />
+          <circle cx="86" cy="21" r="8" fill="#fbf3ea" /><circle cx="94" cy="20" r="6" fill="#fbf3ea" />
+          <circle cx="100" cy="29" r="2.200" fill="#ffd98f" />
+        </g>
+      </svg>
+      </button>
+    );
+
+    const SheepFamily = () => {
+      const [talk, setTalk] = useState({ who: 0, line: 0 });
+      const speak = (who) => () => setTalk((prev) => ({ who, line: prev.who === who ? (prev.line + 1) % SHEEP_LINES[who].length : 0 }));
+      const place = ['left-[4%] sm:left-[15%] rounded-bl-sm', 'left-[14%] sm:left-[27%] rounded-bl-sm', 'right-[4%] sm:right-[17%] rounded-br-sm'][talk.who];
+      return (
+        <div>
+          <p role="status" className={`absolute bottom-[164px] z-[6] max-w-[230px] rounded-2xl bg-white px-4 py-2.5 font-medium leading-snug sm:bottom-[205px] ${place}`}>{SHEEP_LINES[talk.who][talk.line]}</p>
+          <Sheep label="큰 양의 새해 한마디" onClick={speak(0)} className="bottom-[74px] left-[3%] w-24 sm:left-[14%] sm:w-36" />
+          <Sheep label="아기 양의 새해 한마디" onClick={speak(1)} className="bottom-[86px] left-[29%] w-14 sm:left-[25%] sm:w-20" />
+          <Sheep label="오른쪽 양의 새해 한마디" onClick={speak(2)} className="bottom-[72px] right-[4%] w-[5.5rem] sm:right-[16%] sm:w-32" flip />
+        </div>
+      );
+    };
+
+    const Sky = ({ wishes, launched, onLanded, onWrite }) => (
+      <header className="sky relative overflow-hidden">
+        <div aria-hidden="true">
+          <svg width="0" height="0" className="absolute">
+            {Object.entries(RECIPIENTS).map(([key, { paper }]) => (
+              <radialGradient key={key} id={`paper-${key}`} cx=".5" cy=".85" r=".9">
+                <stop offset="0" stopColor={paper[0]} /><stop offset=".4" stopColor={paper[1]} /><stop offset="1" stopColor={paper[2]} />
+              </radialGradient>
+            ))}
+          </svg>
+          <Stars />
+          {LANTERNS.map(([left, size, seconds, start], i) => (
+            <span key={i} className="lantern" style={{ left: `${left}%`, animationDuration: `${seconds}s`, animationDelay: `${-seconds * start}s` }}>
+              <LanternShape size={size} name={i < 8 && wishes[i] ? wishes[i].name : ''} recipient={i < 8 && wishes[i] ? wishes[i].recipient : Object.keys(RECIPIENTS)[i % 5]} />
+            </span>
+          ))}
+          <svg viewBox="0 0 1200 160" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-44 w-full">
+            <path fill="#aab4d6" d="M0 160V74Q260 0 560 62T1200 40V160z" />
+            <path fill="#edf1f8" d="M0 160V104Q300 44 640 92T1200 84V160z" />
+          </svg>
+          {launched && (
+            <span key={launched.id} className="lantern launch" onAnimationEnd={(e) => { if (e.target === e.currentTarget) onLanded(); }}>
+              <LanternShape size={96} name={launched.name} recipient={launched.recipient} />
+            </span>
+          )}
+        </div>
+        <SheepFamily />
+        <div className="pointer-events-none relative z-10 px-5 pt-[9svh] text-center text-white [text-shadow:0_2px_14px_rgba(12,23,54,.9)]">
+          <p className="text-lg font-medium text-lamp">2027년, 붉은 양의 해</p>
+          <h1 className="mt-3 font-title text-[2.6rem] leading-[1.25] sm:text-6xl sm:leading-[1.25]">우리 가족<br />소원 풍등 ⭐</h1>
+          <p className="mx-auto mt-4 max-w-sm text-lg leading-relaxed">덕담을 쓰면 풍등에 실려<br />밤하늘로 올라가요.</p>
+        </div>
+        <div className="absolute inset-x-0 bottom-5 z-10 text-center">
+          <button type="button" onClick={onWrite} className={`min-h-[54px] rounded-xl bg-red px-9 text-lg font-semibold text-white hover:bg-[#972422] ${FOCUS}`}>덕담 쓰기</button>
+        </div>
+      </header>
+    );
+
+    // ========================================
+    // 🧩 덕담 쓰기 / 목록
+    // ========================================
+    const Field = ({ label, error, value, max, multiline, inputRef, ...props }) => {
+      const id = useId();
+      const Tag = multiline ? 'textarea' : 'input';
+      const count = countChars(value);
+      return (
+        <div>
+          <div className="mb-2 flex items-baseline justify-between">
+            <label htmlFor={id} className="text-lg font-semibold">{label}</label>
+            <span className={count > max ? 'font-semibold text-red' : 'text-mute'}>{count}/{max}</span>
+          </div>
+          <Tag
+            id={id} ref={inputRef} value={value} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined}
+            className={`block w-full rounded-xl border bg-white px-4 py-3 placeholder:text-mute/80 ${FOCUS} ${error ? 'border-red' : 'border-ink/30'} ${multiline ? 'resize-none font-hand text-[1.6rem] leading-snug' : 'text-lg'}`}
+            {...props}
+          />
+          {error && <p id={`${id}-error`} className="mt-1.5 font-medium text-red">{error}</p>}
+        </div>
+      );
+    };
+
+    const WriteForm = ({ onSubmit, nameRef }) => {
+      const [recipient, setRecipient] = useState('all');
+      const [name, setName] = useState('');
+      const [message, setMessage] = useState('');
+      const [tried, setTried] = useState(false);
+      const [saving, setSaving] = useState(false);
+      const [failed, setFailed] = useState('');
+      const messageRef = useRef(null);
+
+      const check = (text, max, empty) => {
+        const over = countChars(text) - max;
+        if (over > 0) return `${max}자까지 쓸 수 있어요. ${over}자만 줄여 주세요.`;
+        return tried && !text.trim() ? empty : '';
+      };
+      const nameError = check(name, NAME_MAX, '이름을 적어 주세요.');
+      const messageError = check(message, MESSAGE_MAX, '덕담을 적어 주세요.');
+
+      // 직접 쓴 글은 덮어쓰지 않게, 비었거나 추천 문구 그대로일 때만 추천을 넣는다
+      const { ideas, guide } = RECIPIENTS[recipient];
+      const isIdea = !message.trim() || Object.values(RECIPIENTS).some((r) => r.ideas.includes(message));
+      const useIdea = () => setMessage(ideas[(ideas.indexOf(message) + 1) % ideas.length]);
+
+      const submit = async (e) => {
+        e.preventDefault();
+        if (saving) return;
+        setTried(true);
+        if (!name.trim() || nameError) return nameRef.current.focus();
+        if (!message.trim() || messageError) return messageRef.current.focus();
+        setSaving(true);
+        setFailed('');
+        try {
+          await onSubmit({ recipient, name: name.trim(), message: message.trim() });
+          setMessage('');
+          setTried(false);
+        } catch (error) {
+          setFailed(error.message);
+        }
+        setSaving(false);
+      };
+
+      return (
+        <form onSubmit={submit} noValidate className="space-y-5">
+          <fieldset>
+            <legend className="mb-2 text-lg font-semibold">누구에게 띄울까요?</legend>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(RECIPIENTS).map(([key, r]) => (
+                <label key={key} className="cursor-pointer">
+                  <input type="radio" name="recipient" checked={recipient === key} onChange={() => { setRecipient(key); if (message.trim() && isIdea) setMessage(r.ideas[0]); }} className="peer sr-only" />
+                  <span className="flex min-h-[46px] items-center gap-2 rounded-xl border border-ink/30 bg-white px-3.5 font-medium peer-checked:border-ink peer-checked:bg-ink peer-checked:text-white peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-red">
+                    <span className="h-4 w-3 rounded-b-sm rounded-t-md" style={{ background: `linear-gradient(${r.paper[2]}, ${r.paper[1]})` }} />{r.label}
+                  </span>
+                </label>
+              ))}
+            </div>
+            <p aria-live="polite" className="mt-3 text-mute">{guide}</p>
+          </fieldset>
+          <Field label="보내는 사람" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} max={NAME_MAX} autoComplete="off" placeholder="예: 할머니, 막내 이모" error={nameError} />
+          <div>
+            <Field label="덕담" multiline rows={6} inputRef={messageRef} value={message} onChange={(e) => setMessage(e.target.value)} max={MESSAGE_MAX} placeholder={`예: ${ideas[0]}`} error={messageError} />
+            {isIdea && <button type="button" onClick={useIdea} className={`mt-2 min-h-[44px] rounded-lg font-medium underline underline-offset-4 hover:text-red ${FOCUS}`}>{message.trim() ? '다른 추천 문구 보기' : '추천 문구 넣기'}</button>}
+            <p className="mt-3 font-medium text-mute">이상한 소원은 절대로 이루어지지 않습니다.</p>
+          </div>
+          {failed && <p role="alert" className="font-medium text-red">{failed}</p>}
+          <button type="submit" aria-disabled={saving} className={`min-h-[58px] w-full rounded-xl bg-red text-xl font-semibold text-white hover:bg-[#972422] ${FOCUS}`}>{saving ? '띄우는 중' : '풍등 띄우기'}</button>
+        </form>
+      );
+    };
+
+    const WishCard = ({ wish, mine, onDelete }) => (
+      <li className="break-inside-avoid overflow-hidden rounded-2xl bg-white p-5">
+        <p className="-mx-5 -mt-5 mb-4 px-5 py-2 font-semibold" style={{ background: `${recipientOf(wish).paper[1]}8c` }}>{recipientOf(wish).to}</p>
+        <p className="whitespace-pre-line font-hand text-[1.6rem] leading-[1.35]">{wish.message}</p>
+        <div className="mt-3 flex min-h-[44px] items-center justify-between gap-3">
+          <p><span className="font-semibold">{wish.name}</span> <span className="ml-1 text-mute">{writtenOn(wish.createdAt)}</span></p>
+          {mine && <button type="button" onClick={() => onDelete(wish)} className={`min-h-[44px] shrink-0 rounded-lg px-2 text-mute underline underline-offset-4 hover:text-ink ${FOCUS}`}>지우기</button>}
+        </div>
+      </li>
+    );
+
+    const DeleteDialog = ({ wish, onClose, onConfirm }) => {
+      const ref = useRef(null);
+      const [busy, setBusy] = useState(false);
+      const [failed, setFailed] = useState('');
+      useLayoutEffect(() => { ref.current.showModal(); }, []);
+      const confirm = async () => {
+        if (busy) return;
+        setBusy(true);
+        try { await onConfirm(wish); } catch (error) { setFailed(error.message); setBusy(false); }
+      };
+      return (
+        <dialog ref={ref} aria-labelledby="delete-title" onCancel={(e) => { e.preventDefault(); onClose(); }} className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl p-6 text-ink backdrop:bg-night/70">
+          <h2 id="delete-title" className="font-title text-2xl">이 덕담을 지울까요?</h2>
+          <p className="mt-3 text-lg">가족 모두에게서 사라지고, 되살릴 수 없어요.</p>
+          {failed && <p role="alert" className="mt-3 font-medium text-red">{failed}</p>}
+          <div className="mt-6 grid grid-cols-2 gap-3">
+            <button type="button" onClick={onClose} className={`min-h-[50px] rounded-xl border border-ink/30 font-semibold ${FOCUS}`}>그대로 두기</button>
+            <button type="button" onClick={confirm} aria-disabled={busy} className={`min-h-[50px] rounded-xl bg-red font-semibold text-white ${FOCUS}`}>지우기</button>
+          </div>
+        </dialog>
+      );
+    };
+
+    // ========================================
+    // 📄 페이지
+    // ========================================
+    const App = () => {
+      const [keys, setKeys] = useState(loadKeys);
+      const [wishes, setWishes] = useState([]);
+      const [status, setStatus] = useState('loading');
+      const [loadError, setLoadError] = useState('');
+      const [launched, setLaunched] = useState(null);
+      const [deleting, setDeleting] = useState(null);
+      const [toast, setToast] = useState('');
+      const nameRef = useRef(null);
+      const formRef = useRef(null);
+
+      const load = () => {
+        setStatus('loading');
+        callApi('/wishes').then(
+          (data) => { setWishes(data.wishes); setStatus('ready'); },
+          (error) => { setLoadError(error.message); setStatus('error'); }
+        );
+      };
+      useEffect(load, []);
+
+      useEffect(() => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(keys)); } catch (error) { /* 저장이 막혀도 화면은 동작 */ }
+      }, [keys]);
+
+      useEffect(() => {
+        if (!toast) return undefined;
+        const timer = setTimeout(() => setToast(''), 5000);
+        return () => clearTimeout(timer);
+      }, [toast]);
+
+      const goWrite = () => {
+        formRef.current.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
+        nameRef.current.focus({ preventScroll: true });
+      };
+
+      const add = async (data) => {
+        const { wish, ownerKey } = await callApi('/wishes', 'POST', data);
+        setKeys((prev) => ({ ...prev, [wish.id]: ownerKey }));
+        setWishes((prev) => [wish, ...prev.filter((w) => w.id !== wish.id)]);
+        if (document.activeElement) document.activeElement.blur(); // 휴대폰 키보드를 닫는다
+        window.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+        setLaunched(wish);
+        setToast(`${recipientOf(wish).to} 보내는 풍등이 올라가요.`);
+      };
+
+      const remove = async (wish) => {
+        await callApi(`/wishes/${wish.id}`, 'DELETE', { ownerKey: keys[wish.id] });
+        setWishes((prev) => prev.filter((w) => w.id !== wish.id));
+        setKeys(({ [wish.id]: removed, ...rest }) => rest);
+        setDeleting(null);
+        setToast('덕담을 지웠어요.');
+      };
+
+      return (
+        <div>
+          <Sky wishes={wishes} launched={launched} onLanded={() => setLaunched(null)} onWrite={goWrite} />
+          <main className="mx-auto max-w-5xl px-5 pb-20">
+            <section ref={formRef} aria-labelledby="write-title" className="mx-auto max-w-xl pt-10">
+              <h2 id="write-title" className="mb-6 font-title text-3xl">새해 덕담 쓰기</h2>
+              <WriteForm onSubmit={add} nameRef={nameRef} />
+            </section>
+
+            <section aria-labelledby="list-title" className="mt-16">
+              <h2 id="list-title" className="mb-6 font-title text-3xl">가족이 띄운 덕담{wishes.length > 0 && ` ${wishes.length}개`}</h2>
+              {status === 'loading' && <p role="status" className="text-lg text-mute">덕담을 불러오는 중이에요.</p>}
+              {status === 'error' && (
+                <div role="alert" className="mb-5 rounded-2xl border border-red bg-white p-5">
+                  <p className="text-lg font-medium">{loadError}</p>
+                  <button type="button" onClick={load} className={`mt-3 min-h-[46px] rounded-xl border border-ink/30 px-5 font-semibold ${FOCUS}`}>다시 불러오기</button>
+                </div>
+              )}
+              {status === 'ready' && !wishes.length && <p className="text-lg text-mute">아직 덕담이 없어요. 첫 풍등을 띄워 주세요.</p>}
+              <ul className="gap-5 space-y-5 sm:columns-2 lg:columns-3">
+                {wishes.map((w) => <WishCard key={w.id} wish={w} mine={Boolean(keys[w.id])} onDelete={setDeleting} />)}
+              </ul>
+            </section>
+          </main>
+
+          {deleting && <DeleteDialog wish={deleting} onClose={() => setDeleting(null)} onConfirm={remove} />}
+          <div role="status" className="pointer-events-none fixed inset-x-4 bottom-24 z-20 flex justify-center">
+            {toast && <p className="rounded-xl bg-ink px-5 py-3 text-lg font-medium text-white shadow-lg">{toast}</p>}
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
