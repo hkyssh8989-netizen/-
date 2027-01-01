@@ -1,12 +1,35 @@
-# 작업과정: 우리 가족 소원 풍등 ⭐
+# 5주차 퀘스트 10: 우리 가족 소원 풍등 ⭐
 
 2027년 양의 해, 가족이 쓴 덕담이 밤하늘에 풍등으로 떠오르는 앱입니다.
 
-| 결과물 | 바로가기 |
+## 제출물 바로가기
+
+| 제출물 | 바로가기 |
 |---|---|
-| **배포 주소** | **https://family-wishes-neon.vercel.app** |
-| 덕담 모음 | [덕담모음.md](덕담모음.md) |
-| 앱 코드 | [index.html](index.html) (화면), [server.js](server.js) (서버) |
+| 🔗 배포 주소 | **https://family-wishes-neon.vercel.app** |
+| 💻 앱 코드 | [index.html](index.html) (화면), [server.js](server.js) (서버), [package.json](package.json), [vercel.json](vercel.json) |
+| 🏮 덕담 화면 캡처 | [덕담_화면.png](캡처/덕담_화면.png) (덕담 6개) |
+| 🗄️ Supabase 표 캡처 | [Supabase_표.png](캡처/Supabase_표.png) |
+| 📖 덕담 모음 | [덕담모음.md](덕담모음.md) |
+| 💬 에이전트와의 대화 | [덕담 정리하기](대화캡처/대화캡처-1_DB의_덕담을_모아_정리하기.png), [만든 과정 쓰기](대화캡처/대화캡처-2_만든_과정을_README로_쓰기.png) |
+
+`.env`(DB 주소)는 올리지 않았습니다.
+
+## 캡처
+
+보낸 사람 이름은 가렸습니다.
+
+### 덕담 화면
+
+![덕담 6개가 보이는 화면](캡처/덕담_화면.png)
+
+### Supabase 표
+
+화면에 보이는 덕담이 `family_wishes` 표에 저장되어 있습니다. 글을 지울 때 쓰는 열쇠 값(`owner_hash`)도 가렸습니다.
+
+![Supabase family_wishes 표](캡처/Supabase_표.png)
+
+# 만든 과정
 
 ## 1. 화면 만들기
 
