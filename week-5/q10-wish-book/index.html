@@ -293,7 +293,7 @@
         if (over > 0) return `${max}자까지 쓸 수 있어요. ${over}자만 줄여 주세요.`;
         return tried && !text.trim() ? empty : '';
       };
-      const nameError = check(name, NAME_MAX, '이름을 적어 주세요.');
+      const nameError = check(name, NAME_MAX, '보내는 사람 이름을 적어 주세요.');
       const messageError = check(message, MESSAGE_MAX, '덕담을 적어 주세요.');
 
       // 직접 쓴 글은 덮어쓰지 않게, 비었거나 추천 문구 그대로일 때만 추천을 넣는다
@@ -335,7 +335,7 @@
             </div>
             <p aria-live="polite" className="mt-3 text-mute">{guide}</p>
           </fieldset>
-          <Field label="보내는 사람" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} max={NAME_MAX} autoComplete="off" placeholder="예: 할머니, 막내 이모" error={nameError} />
+          <Field label="보내는 사람 (내 이름)" inputRef={nameRef} value={name} onChange={(e) => setName(e.target.value)} max={NAME_MAX} autoComplete="off" placeholder="예: 할머니, 막내 이모" error={nameError} />
           <div>
             <Field label="덕담" multiline rows={6} inputRef={messageRef} value={message} onChange={(e) => setMessage(e.target.value)} max={MESSAGE_MAX} placeholder={`예: ${ideas[0]}`} error={messageError} />
             {isIdea && <button type="button" onClick={useIdea} className={`mt-2 min-h-[44px] rounded-lg font-medium underline underline-offset-4 hover:text-red ${FOCUS}`}>{message.trim() ? '다른 추천 문구 보기' : '추천 문구 넣기'}</button>}
@@ -352,7 +352,10 @@
         <p className="-mx-5 -mt-5 mb-4 px-5 py-2 font-semibold" style={{ background: `${recipientOf(wish).paper[1]}8c` }}>{recipientOf(wish).to}</p>
         <p className="whitespace-pre-line font-hand text-[1.6rem] leading-[1.35]">{wish.message}</p>
         <div className="mt-3 flex min-h-[44px] items-center justify-between gap-3">
-          <p><span className="font-semibold">{wish.name}</span> <span className="ml-1 text-mute">{writtenOn(wish.createdAt)}</span></p>
+          <div>
+            <p className="text-lg"><span className="text-mute">보낸 사람</span> <span className="ml-1 font-semibold">{wish.name}</span></p>
+            <p className="text-mute">{writtenOn(wish.createdAt)}</p>
+          </div>
           {mine && <button type="button" onClick={() => onDelete(wish)} className={`min-h-[44px] shrink-0 rounded-lg px-2 text-mute underline underline-offset-4 hover:text-ink ${FOCUS}`}>지우기</button>}
         </div>
       </li>
